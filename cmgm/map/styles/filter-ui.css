@@ -223,7 +223,13 @@
 
   .map-filter-toolbar .map-filter-row,
   .map-filter-toolbar .map-file-search-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 5fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-filter-toolbar .map-filter-row > label,
+  .map-filter-toolbar .map-filter-row > span[aria-hidden="true"],
+  .map-filter-toolbar .map-file-search-row > span[aria-hidden="true"] {
+    display: none;
   }
 
   .map-filter-toolbar .map-two-column-row,
@@ -233,10 +239,6 @@
   .map-filter-toolbar .map-place-fields-two,
   .map-filter-toolbar .map-network-regions {
     gap: 0;
-  }
-
-  .map-filter-toolbar .map-place-layout > label {
-    height: 3.05em;
   }
 
   .map-filter-toolbar .map-advanced-filter-row {

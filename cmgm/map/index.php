@@ -31,12 +31,13 @@ $footerThemes = [
 ];
 $footerTheme = $footerThemes[$theme] ?? $footerThemes['black'];
 $showMapFilterUi = !isset($_GET['hideui']) || $_GET['hideui'] !== 'true';
-
+$titleOverride = "true";
 $filename_for_css = 'Map';
 ?>
 <!doctype html>
 <html lang="en">
 <head>
+  <title>CMGM - Map</title>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -89,6 +90,53 @@ $filename_for_css = 'Map';
   </div>
 
   <script>
+    const mapFilterPersistenceEnabled = <?= $showMapFilterUi ? 'true' : 'false' ?>;
+    const mapFilterStorageKey = 'cmgm-map-filter-state-v1';
+    const mapContextParameters = new Set([
+      'latitude', 'longitude', 'zoom', 'polygon', 'polygonlabels', 'skipPolyZoom',
+      'marker_latitude', 'marker_longitude', 'showPolyLink', 'hidePolyForm', 'hideui',
+      'title', 'back', 'next', 'q', 'cachebuster', 'useCoordCenter'
+    ]);
+
+    function readStoredMapFilters() {
+      if (!mapFilterPersistenceEnabled) return {};
+      try {
+        const stored = JSON.parse(sessionStorage.getItem(mapFilterStorageKey) || '{}');
+        return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+      } catch (_error) {
+        return {};
+      }
+    }
+
+    function persistMapFilterState(parameters) {
+      if (!mapFilterPersistenceEnabled) return;
+      const stored = {};
+      for (const [key, value] of parameters) {
+        if (!mapContextParameters.has(key)) stored[key] = value;
+      }
+      try { sessionStorage.setItem(mapFilterStorageKey, JSON.stringify(stored)); } catch (_error) {}
+    }
+
+    function visibleMapParameters(parameters) {
+      const visible = new URLSearchParams();
+      for (const [key, value] of parameters) {
+        if (mapContextParameters.has(key)) visible.append(key, value);
+      }
+      return visible;
+    }
+
+    let activeMapParams = new URLSearchParams(window.location.search);
+    if (mapFilterPersistenceEnabled) {
+      const storedFilters = readStoredMapFilters();
+      for (const [key, value] of Object.entries(storedFilters)) {
+        if (!activeMapParams.has(key) && !mapContextParameters.has(key)) activeMapParams.set(key, String(value));
+      }
+      persistMapFilterState(activeMapParams);
+      const initialVisibleParams = visibleMapParameters(activeMapParams);
+      history.replaceState({}, '', `${window.location.pathname}?${initialVisibleParams.toString()}${window.location.hash}`);
+    }
+    window.getActiveMapParameters = () => new URLSearchParams(activeMapParams);
+
     const initialCenter = [<?= json_encode($latitude) ?>, <?= json_encode($longitude) ?>];
     const initialZoom = <?= json_encode($zoom) ?>;
     let requestLimit = <?= json_encode($limit) ?>;
@@ -96,11 +144,20 @@ $filename_for_css = 'Map';
     let pinRadius = Math.max(3, (<?= json_encode($pin_size) ?> / 2 - 1));
     const defaultRequestLimit = requestLimit;
     const defaultViewportBatchSize = viewportBatchSize;
+    const restoredLimit = Number(activeMapParams.get('limit'));
+    if (Number.isFinite(restoredLimit) && restoredLimit > 0) {
+      requestLimit = Math.max(1, Math.min(5000, Math.trunc(restoredLimit)));
+      viewportBatchSize = Math.max(1, Math.min(25000, Math.trunc(restoredLimit)));
+    }
+    const restoredPinSize = Number(activeMapParams.get('pin_size'));
+    if (Number.isFinite(restoredPinSize) && restoredPinSize > 0) {
+      pinRadius = Math.max(3, (Math.max(8, Math.min(80, restoredPinSize)) / 2 - 1));
+    }
     const useCoordCenter = <?= (isset($_GET['useCoordCenter']) || empty($_GET['latitude'])) ? 'true' : 'false' ?>;
-    let pinStyle = <?= json_encode($_GET['pin_style'] ?? 'carrier') ?>;
+    let pinStyle = activeMapParams.get('pin_style') || 'carrier';
     let useCarrierIcons = pinStyle === 'carrier';
     let useConcealedIcons = pinStyle === 'concealed';
-    let requestedTags = <?= json_encode($_GET['tags'] ?? null) ?>;
+    let requestedTags = activeMapParams.get('tags');
     const polyLinkUrl = <?= json_encode($polyLinkUrl) ?>;
     const skipPolyZoom = <?= isset($_GET['skipPolyZoom']) ? 'true' : 'false' ?>;
 
@@ -326,7 +383,7 @@ $filename_for_css = 'Map';
 
     function buildPinRequest(mode, requestBounds = null) {
       const url = new URL('pins.php', window.location.href);
-      const currentParams = new URLSearchParams(window.location.search);
+      const currentParams = new URLSearchParams(activeMapParams);
       currentParams.forEach((value, key) => url.searchParams.append(key, value));
       url.searchParams.set('mode', mode);
       url.searchParams.set('limit', mode === 'initial' ? requestLimit : viewportBatchSize);
@@ -443,7 +500,10 @@ $filename_for_css = 'Map';
       useConcealedIcons = pinStyle === 'concealed';
       requestedTags = params.get('tags');
 
-      history.replaceState({}, '', `${window.location.pathname}?${params.toString()}${window.location.hash}`);
+      activeMapParams = new URLSearchParams(params);
+      persistMapFilterState(activeMapParams);
+      const visibleParams = visibleMapParameters(activeMapParams);
+      history.replaceState({}, '', `${window.location.pathname}?${visibleParams.toString()}${window.location.hash}`);
       clearTimeout(viewportTimer);
       if (activePinRequest) {
         activePinRequest.abort();
@@ -462,13 +522,61 @@ $filename_for_css = 'Map';
 
     function updateURL() {
       const center = map.getCenter();
-      const params = new URLSearchParams(window.location.search);
-      params.set('latitude', center.lat);
-      params.set('longitude', normalizeLongitude(center.lng));
-      params.set('zoom', map.getZoom());
-      params.delete('useCoordCenter');
-      history.replaceState(null, '', `${window.location.pathname}?${params.toString()}${window.location.hash}`);
+      activeMapParams.set('latitude', center.lat);
+      activeMapParams.set('longitude', normalizeLongitude(center.lng));
+      activeMapParams.set('zoom', map.getZoom());
+      activeMapParams.delete('useCoordCenter');
+      const visibleParams = visibleMapParameters(activeMapParams);
+      history.replaceState(null, '', `${window.location.pathname}?${visibleParams.toString()}${window.location.hash}`);
     }
+
+    window.jumpMapToCoordinates = (latitude, longitude, zoom = 16) => {
+      const nextLatitude = Number(latitude);
+      const nextLongitude = Number(longitude);
+      const nextZoom = Number(zoom);
+      if (!Number.isFinite(nextLatitude) || nextLatitude < -90 || nextLatitude > 90) return false;
+      if (!Number.isFinite(nextLongitude) || nextLongitude < -180 || nextLongitude > 180) return false;
+
+      lastCompleteViewportBounds = null;
+      map.closePopup();
+      map.setView(
+        [nextLatitude, normalizeLongitude(nextLongitude)],
+        Number.isFinite(nextZoom) ? nextZoom : 16,
+        { animate: false }
+      );
+      updateURL();
+      if (initialLoadComplete) scheduleViewportLoad();
+      return true;
+    };
+
+    function parseLatLng(value) {
+      const match = String(value).match(/^\s*\(?\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*\)?\s*$/);
+      if (!match) return null;
+
+      const latitude = Number(match[1]);
+      const longitude = Number(match[2]);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return null;
+      if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return null;
+      return [latitude, longitude];
+    }
+
+    // Paste to Jump
+    document.addEventListener('paste', event => {
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement
+        || target instanceof HTMLTextAreaElement
+        || target instanceof HTMLSelectElement
+        || target?.isContentEditable
+      ) return;
+
+      const pasted = (event.clipboardData || window.clipboardData)?.getData('text') || '';
+      const coords = parseLatLng(pasted);
+      if (!coords) return;
+
+      const jumpZoom = map.getZoom() < 13 ? 17 : map.getZoom();
+      window.jumpMapToCoordinates(coords[0], coords[1], jumpZoom);
+    });
 
     function scheduleViewportLoad() {
       clearTimeout(viewportTimer);
@@ -543,7 +651,8 @@ $filename_for_css = 'Map';
     function navigateToPolyMap(mini) {
       const center = map.getCenter();
       const parentParams = new URLSearchParams(window.parent.location.search);
-      let carrier = sessionStorage.getItem('carrier') || parentParams.get('carrier') || '';
+      persistMapFilterState(activeMapParams);
+      let carrier = activeMapParams.get('carrier') || sessionStorage.getItem('carrier') || parentParams.get('carrier') || '';
       const excluded = carrier.startsWith('!');
       if (excluded) carrier = carrier.slice(1);
 
@@ -553,16 +662,25 @@ $filename_for_css = 'Map';
       };
       let plmn = plmnMap[carrier];
       if (!plmn) {
-        plmn = [...new Set([...parentParams.entries()]
+        plmn = [...new Set([...activeMapParams.entries()]
           .filter(([key, value]) => /^plmn_\d+$/.test(key) && value)
           .map(([, value]) => value))].join(',');
       }
+      const translatedPlmn = plmn ? `${excluded ? '!' : ''}${plmn}` : '';
+      try {
+        const storedPolyFilters = JSON.parse(sessionStorage.getItem('cmgm-poly-map-filter-state-v1') || '{}');
+        const nextPolyFilters = storedPolyFilters && typeof storedPolyFilters === 'object' && !Array.isArray(storedPolyFilters)
+          ? storedPolyFilters
+          : {};
+        nextPolyFilters.plmn = translatedPlmn;
+        sessionStorage.setItem('cmgm-poly-map-filter-state-v1', JSON.stringify(nextPolyFilters));
+      } catch (_error) {}
 
       const target = new URL('/poly/Map.php', window.location.origin);
       target.searchParams.set('latitude', center.lat);
       target.searchParams.set('longitude', normalizeLongitude(center.lng));
       target.searchParams.set('zoom', map.getZoom());
-      if (plmn) target.searchParams.set('plmn', `${excluded ? '!' : ''}${plmn}`);
+      if (translatedPlmn) target.searchParams.set('plmn', translatedPlmn);
       if (mini) {
         const storedEnb = sessionStorage.getItem('enb');
         target.searchParams.set('mini', storedEnb || '');

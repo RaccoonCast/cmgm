@@ -12,7 +12,9 @@
   const batchSize = document.getElementById('request_batch_size');
   const cmgmIdInput = form.elements.cmgm_id;
   const stateChips = [...form.querySelectorAll('[data-filter-name]')];
-  let currentParams = new URLSearchParams(window.location.search);
+  let currentParams = typeof window.getActiveMapParameters === 'function'
+    ? window.getActiveMapParameters()
+    : new URLSearchParams(window.location.search);
 
   const contextParameters = new Set([
     'latitude', 'longitude', 'zoom', 'polygon', 'polygonlabels', 'skipPolyZoom',
@@ -214,6 +216,7 @@
   });
 
   let filterInputTimer = null;
+
   hamburgerArea.addEventListener('input', event => {
     const element = event.target;
     if (!(element instanceof HTMLInputElement)) return;

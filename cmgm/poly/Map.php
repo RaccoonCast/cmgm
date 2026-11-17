@@ -193,6 +193,85 @@
 
             // Initialize fields from URL (Bootstrapping custom values)
             const urlParams = new URLSearchParams(window.location.search);
+            const polyMapFilterStorageKey = 'cmgm-poly-map-filter-state-v1';
+            const polyFilterControls = {
+                plmn,
+                rat,
+                limit: request_batch_size,
+                view_mode,
+                label_settings,
+                icon_size,
+                oldest_date,
+                newest_date,
+                cells_allow_list,
+                cells_block_list,
+                enb_allow_list,
+                enb_block_list,
+                tacs_allow_list,
+                tacs_block_list,
+                score,
+                reach,
+                cells_quantity,
+                cm_includes,
+                cm_excludes
+            };
+            const polyFilterParameterNames = [
+                ...Object.keys(polyFilterControls),
+                'dont_unload', 'hide_cells', 'random_color'
+            ];
+
+            function readStoredPolyFilters() {
+                try {
+                    const stored = JSON.parse(sessionStorage.getItem(polyMapFilterStorageKey) || '{}');
+                    return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+                } catch (_error) {
+                    return {};
+                }
+            }
+
+            function persistPolyFilterState() {
+                const stored = {};
+                for (const [parameter, control] of Object.entries(polyFilterControls)) {
+                    stored[parameter] = control?.value ?? '';
+                }
+                stored.dont_unload = unload.checked ? 'true' : 'false';
+                stored.hide_cells = hide_cells.checked ? 'true' : 'false';
+                stored.random_color = random_color.checked ? 'true' : 'false';
+                try { sessionStorage.setItem(polyMapFilterStorageKey, JSON.stringify(stored)); } catch (_error) {}
+            }
+
+            function restorePolyFilterState() {
+                const stored = readStoredPolyFilters();
+                for (const [parameter, control] of Object.entries(polyFilterControls)) {
+                    if (!control || urlParams.has(parameter) || !Object.hasOwn(stored, parameter)) continue;
+                    const value = String(stored[parameter] ?? '');
+                    if (control instanceof HTMLSelectElement) addCustomOption(control, value);
+                    else control.value = value;
+                }
+
+                if (!urlParams.has('dont_unload') && Object.hasOwn(stored, 'dont_unload')) {
+                    unload.checked = stored.dont_unload === 'true';
+                }
+                if (!urlParams.has('hide_cells') && Object.hasOwn(stored, 'hide_cells')) {
+                    hide_cells.checked = stored.hide_cells === 'true';
+                }
+                if (!urlParams.has('random_color') && Object.hasOwn(stored, 'random_color')) {
+                    random_color.checked = stored.random_color === 'true';
+                }
+
+                const included = new Set(String(cm_includes.value || '').split(',').filter(Boolean));
+                const excluded = new Set(String(cm_excludes.value || '').split(',').filter(Boolean));
+                document.querySelectorAll('#chipContainer .chip-btn').forEach(chip => {
+                    chip.dataset.state = included.has(chip.dataset.value)
+                        ? 'include'
+                        : excluded.has(chip.dataset.value) ? 'exclude' : 'neutral';
+                });
+
+                updateSelectLabel(request_batch_size);
+                updateSelectLabel(icon_size);
+                updateSelectLabel(label_settings);
+                updateSelectLabel(view_mode);
+            }
 
             // Apply initial prefixes
             updateSelectLabel(request_batch_size);
@@ -580,53 +659,11 @@
             function updateUrl() {
                 const center = map.getCenter();
 
-                const setOrDeleteParam = (key, value) => {
-                    if (value != null && value !== '') {
-                        urlParams.set(key, value);
-                    } else {
-                        urlParams.delete(key);
-                    }
-                };
-
                 if (center.lat != null) urlParams.set('latitude', center.lat.toFixed(6));
                 if (center.lng != null) urlParams.set('longitude', center.lng.toFixed(6));
                 if (map.getZoom() != null) urlParams.set('zoom', map.getZoom());
-
-                setOrDeleteParam('plmn', plmn.value);
-                setOrDeleteParam('rat', rat.value);
-                setOrDeleteParam('limit', request_batch_size.value);
-                setOrDeleteParam('icon_size', icon_size.value);
-                setOrDeleteParam('oldest_date', oldest_date.value);
-                setOrDeleteParam('newest_date', newest_date.value);
-                setOrDeleteParam('cells_allow_list', cells_allow_list.value);
-                setOrDeleteParam('cells_block_list', cells_block_list.value);
-                setOrDeleteParam('enb_allow_list', enb_allow_list.value);
-                setOrDeleteParam('enb_block_list', enb_block_list.value);
-                setOrDeleteParam('tacs_allow_list', tacs_allow_list.value);
-                setOrDeleteParam('tacs_block_list', tacs_block_list.value);
-                setOrDeleteParam('view_mode', view_mode.value);
-                setOrDeleteParam('label_settings', label_settings.value);
-                setOrDeleteParam('cells_quantity', cells_quantity.value);
-                setOrDeleteParam('score', score.value);
-                setOrDeleteParam('reach', reach.value);
-                setOrDeleteParam('cm_includes', cm_includes.value);
-                setOrDeleteParam('cm_excludes', cm_excludes.value);
-
-                if (unload.checked) {
-                    urlParams.set('dont_unload', 'true');
-                } else {
-                    urlParams.delete('dont_unload');
-                }
-                if (hide_cells.checked) {
-                    urlParams.set('hide_cells', 'true');
-                } else {
-                    urlParams.delete('hide_cells');
-                }
-                if (random_color.checked) {
-                    urlParams.set('random_color', 'true');
-                } else {
-                    urlParams.delete('random_color');
-                }
+                persistPolyFilterState();
+                polyFilterParameterNames.forEach(parameter => urlParams.delete(parameter));
 
                 window.history.replaceState(
                     {},
@@ -1296,6 +1333,8 @@
                 triggerForceUpdate(tower);
             }
 
+            restorePolyFilterState();
+
             // Add zoomend to your listeners
             map.on('moveend', slowUpdate);
             updateData();
@@ -1344,12 +1383,69 @@
                 }
             });
 
-            // Button to return to regular Map.php on edit iframe.
+            const carrierForPlmn = (value) => {
+                let normalizedPlmn = String(value || '').trim();
+                const excluded = normalizedPlmn.startsWith('!');
+                if (excluded) normalizedPlmn = normalizedPlmn.slice(1).trim();
+
+                const plmnMap = {
+                    '310260': 'T-Mobile',
+                    '310410': 'ATT',
+                    '313100': 'ATT',
+                    '311480': 'Verizon',
+                    '310120': 'Sprint',
+                    '313340': 'Dish'
+                };
+                const carrier = plmnMap[normalizedPlmn];
+                return carrier ? `${excluded ? '!' : ''}${carrier}` : '';
+            };
+
+            const navigateToRegularMap = () => {
+                persistPolyFilterState();
+                const carrier = carrierForPlmn(plmn.value);
+                try {
+                    const storedMapFilters = JSON.parse(sessionStorage.getItem('cmgm-map-filter-state-v1') || '{}');
+                    const nextMapFilters = storedMapFilters && typeof storedMapFilters === 'object' && !Array.isArray(storedMapFilters)
+                        ? storedMapFilters
+                        : {};
+                    nextMapFilters.carrier = carrier;
+                    sessionStorage.setItem('cmgm-map-filter-state-v1', JSON.stringify(nextMapFilters));
+                } catch (_error) {}
+
+                const isMini = new URLSearchParams(window.location.search).has('mini');
+                const storedReturnUrl = isMini ? sessionStorage.getItem('polyMapReturnUrl') : '';
+                if (storedReturnUrl) {
+                    try {
+                        const returnUrl = new URL(storedReturnUrl, window.location.origin);
+                        if (returnUrl.origin === window.location.origin && /^\/map\/?$/.test(returnUrl.pathname)) {
+                            window.location.href = returnUrl.href;
+                            return;
+                        }
+                    } catch (_error) {
+                        // Fall through to a newly generated Map URL.
+                    }
+                }
+
+                const center = map.getCenter();
+                const target = new URL('/map/', window.location.origin);
+                let longitude = center.lng % 360;
+                if (longitude < -180) longitude += 360;
+                if (longitude > 180) longitude -= 360;
+
+                target.searchParams.set('latitude', center.lat);
+                target.searchParams.set('longitude', longitude);
+                target.searchParams.set('zoom', map.getZoom());
+
+                if (carrier) target.searchParams.set('carrier', carrier);
+                window.location.href = target.href;
+            };
+
+            // Button to return to the regular Map.
             const polyMapReturnButton = L.Control.extend({
               onAdd: function(map) {
                 const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-added-button');
                 container.id = 'polyMapReturnButton';
-                container.innerHTML = '<a href="#"><span style="font-size:22px;">⯁</span></a>';
+                container.innerHTML = '<a href="#" title="Map"><span style="font-size:22px;">⯁</span></a>';
 
                 // Prevent map clicks/drags from triggering when interacting with the container
                 L.DomEvent.disableClickPropagation(container);
@@ -1357,18 +1453,13 @@
                 // 2. Bind the click event directly inside onAdd using Leaflet's event system
                 const link = container.querySelector('a');
                 L.DomEvent.on(link, 'click', L.DomEvent.stop) // Prevents the default '#' page jump
-                          .on(link, 'click', () => {
-                              window.location.href = sessionStorage.getItem('polyMapReturnUrl');
-                          });
+                          .on(link, 'click', navigateToRegularMap);
 
                 return container;
               }
             });
 
-            // Check for the 'mini' URL parameter
-            if (new URLSearchParams(window.location.search).has('mini')) {
-              map.addControl(new polyMapReturnButton({ position: 'topleft' }));
-            }
+            map.addControl(new polyMapReturnButton({ position: 'topleft' }));
         </script>
     </body>
 
