@@ -13,7 +13,7 @@
    if ($carrier == "Unknown") { $cm_carrier = $default_carrier; } else { $cm_carrier = $carrier; }
    if ($carrier == "Dish") { $footer_rat = "NR"; } else { $footer_rat = "LTE"; }
    $cmlink = cellmapperLink($latitude,$longitude,$cm_zoom,$carrier,$footer_rat,$cm_mapType,$cm_groupTowers,$cm_showLabels,$cm_showLowAcc,@$LTE_1,@$region_lte);
-   $db_map_link = "Map.php?latitude=" . $latitude . "&longitude=" . $longitude . "&zoom=18&carrier=" . @$carrier;
+   $db_map_link = "/map/?latitude=" . $latitude . "&longitude=" . $longitude . "&zoom=18&carrier=" . @$carrier;
    $db_list_link = "DB.php?latitude=$latitude&longitude=$longitude&limit=500";
    $gmlink = "https://www.google.com/maps/@?api=1&map_action=map&center=$latitude,$longitude";
    $uplink = "https://upload.cmgm.us";

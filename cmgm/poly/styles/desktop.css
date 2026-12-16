@@ -41,7 +41,7 @@ iframe {
   vertical-align: middle; /* Aligns inline-block elements consistently */
   line-height: normal; /* Prevents line-height differences */
 }
-.poly-btn, input:not([type="checkbox"]), select, button {
+.poly-btn, input:not([type="checkbox"]), select, button, #towerTypeCellMapperLink {
   height: 40px;
   padding: 8px;
   font-size: 1rem;

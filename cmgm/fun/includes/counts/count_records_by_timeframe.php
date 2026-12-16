@@ -32,9 +32,20 @@ if ($result) {
 
     // Display results
     $periods = [ 'today', 'yesterday', 'within_last_7_days', 'within_last_30_days', 'within_last_90_days', 'within_last_180_days', 'within_last_365_days', 'all_time' ];
+    if (isset($chartSeries)) {
+        $previous = 0;
+        $labels = ['Today', 'Yesterday', 'Rest of last week', 'Rest of last month', '1–3 months',
+            '3–6 months', '6–12 months', 'Older'];
+        foreach ($periods as $index => $period) {
+            $count = (int) $row["record_count_$period"];
+            $chartSeries['Creation timelines'][$labels[$index]] = $index < 2 ? $count : $count - $previous;
+            $previous = $index < 2 ? $previous + $count : $count;
+        }
+    }
 
-    foreach ($periods as $period) {
+    foreach ($periods as $index => $period) {
         $date_window = ($period == "today" || $period == "yesterday") ? $$period : ">" . $$period;
+        if (isset($chartSeries)) $chartFilters['Creation timelines'][$labels[$index]] = ['date' => $date_window];
         $count = $row["record_count_$period"];
 
         if (isset($_GET['percents_view'])) {

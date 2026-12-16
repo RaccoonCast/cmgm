@@ -23,7 +23,8 @@
   font-size: 0.95rem;
   height: 3.5em;
 }
-div[class="modal-actions"] button.poly-btn {
+div[class="modal-actions"] button.poly-btn,
+div[class="modal-actions"] #towerTypeCellMapperLink {
   padding: 8px 16px 8px 16px;
   border-radius: 8px;
   font-size: 0.9em;

@@ -66,6 +66,8 @@ while ($row = $result->fetch_assoc()) {
     
     // Convert state abbreviation to full name using the mapping array
     $locationFullName = isset($stateMapping[$locationAbbreviation]) ? $stateMapping[$locationAbbreviation] : $locationAbbreviation;
+    if (isset($chartSeries)) $chartSeries['States'][$locationFullName] = $row["state_count"];
+    if (isset($chartSeries)) $chartFilters['States'][$locationFullName] = ["state" => $locationAbbreviation];
 
     $location_for_url = $current_url . "&state=" . $locationAbbreviation;
 

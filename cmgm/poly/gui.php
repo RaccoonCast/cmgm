@@ -9,6 +9,7 @@ include "../functions.php";
 // --- GET FILTERS & EXECUTE QUERY ---
 include "../api/poly/filterPoly.php";
 $result = $conn->query($sql_query);
+$isCmView = $view_mode === 'cm';
 
 // --- 1. BUILD SHARED DATA ARRAY ---
 $validRows = [];
@@ -37,6 +38,7 @@ foreach ($validRows as &$row) {
     $row['tac']      = $row['tac'] ?? 0;
     $row['rat']      = $row['rat'] ?? "LTE";
     $row['enbId']    = $row['enb'];
+    $row['cells']    = $row['cells'] ?? '';
 
     $row['display_lat'] = round($row['latitude'], 5);
     $row['display_lon'] = round($row['longitude'], 5);
@@ -70,6 +72,7 @@ if (isset($_GET['download'])) {
     
     // Header
     $csvHeader = ['PLMN', 'RAT', 'ID', 'TAC', 'Latitude', 'Longitude', 'Cells', 'First Seen Date'];
+    if ($isCmView) array_push($csvHeader, 'Tower Type', 'CM Status');
     if (!isset($_GET['slim'])) {
         $csvHeader[] = 'Poly Link';
         $csvHeader[] = 'DAS Link';
@@ -88,6 +91,7 @@ if (isset($_GET['download'])) {
             trim($row['cells']),
             ($view_mode === "cells") ?  $row['date_of_info'] : $row['oldest_date']
         ];
+        if ($isCmView) array_push($csvData, $row['cm_tower_type'] ?? '', $row['cm_status'] ?? '');
         if (!isset($_GET['slim'])) {
             $csvData[] = $row['polyLink'];
             $csvData[] = $row['dasLink'];
@@ -102,6 +106,8 @@ if (isset($_GET['download'])) {
 <html lang="en">
 <head>
     <?php include "../includes/functions/headhtml.php"; ?>
+    <link rel="stylesheet" href="styles/cm-filter-chips.css">
+    <script src="js/cm-filter-chips.js" defer></script>
 <script>
 // Custom PLMN functionality
 document.addEventListener('change', (e) => {
@@ -196,6 +202,10 @@ function myFunction2() {
     <th>TAC</th>
     <th>Location</th>
     <th>Cells</th>
+    <?php if ($isCmView): ?>
+    <th>Tower Type</th>
+    <th>CM Status</th>
+    <?php endif; ?>
     <th>Poly Link</th>
     <th>DAS Link</th>
 </tr>
@@ -221,13 +231,17 @@ if (count($validRows) > 0) {
             echo implode(', ', $cellLinks);
         }
 
-        echo "</td>
-            <td><a href='{$row['polyLink']}' target='_blank'>Poly Link</a></td>
+        echo "</td>";
+        if ($isCmView) {
+            echo '<td>' . htmlspecialchars($row['cm_tower_type'] ?? '—', ENT_QUOTES) . '</td>'
+                . '<td>' . htmlspecialchars($row['cm_status'] ?? '—', ENT_QUOTES) . '</td>';
+        }
+        echo "<td><a href='{$row['polyLink']}' target='_blank'>Poly Link</a></td>
             <td><a href='{$row['dasLink']}' target='_blank'>Set as DAS</a></td>
         </tr>";
     }
 } else {
-    echo "<tr><td colspan='7'>No results found within the specified parameters.</td></tr>";
+    echo '<tr><td colspan="' . ($isCmView ? 9 : 7) . '">No results found within the specified parameters.</td></tr>';
 }
 ?>
 </tbody>

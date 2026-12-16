@@ -61,6 +61,19 @@ body {
     border-radius: 4px;
     cursor: pointer;
 }
+.form #chipContainer {
+    gap: 4px;
+    margin: 8px 0;
+}
+.form #chipContainer .chip-btn {
+    flex: 0 1 auto;
+    width: auto;
+    min-height: 32px;
+    padding: 4px 12px;
+}
+.form .chip-btn::before {
+    left: 4px;
+}
 
 /* Table styling (unchanged behavior) */
 table {

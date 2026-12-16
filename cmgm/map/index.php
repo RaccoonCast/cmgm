@@ -1,6 +1,7 @@
 <?php
 $allowGuests = true;
 include __DIR__ . '/../functions.php';
+require_once __DIR__ . '/../includes/functions/mapControlIcons.php';
 
 $zoom = isset($_GET['zoom']) && is_numeric($_GET['zoom']) ? (float) $_GET['zoom'] : 14;
 $latitude = isset($_GET['latitude']) && is_numeric($_GET['latitude']) ? (float) $_GET['latitude'] : (float) $default_latitude;
@@ -44,18 +45,11 @@ $filename_for_css = 'Map';
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="/styles/mapControlSpinner.css">
+  <script src="/js/mapControlSpinner.js"></script>
   <?php include __DIR__ . '/../includes/functions/headhtml.php'; ?>
   <?php if ($showMapFilterUi): ?>
-    <!-- Use Poly Map's actual UI styles rather than a visual approximation. -->
-    <link rel="stylesheet" href="/poly/styles/Map/<?= htmlspecialchars($theme, ENT_QUOTES) ?>.css">
-    <link rel="stylesheet" href="/poly/styles/<?= htmlspecialchars($theme, ENT_QUOTES) ?>.css">
-    <link rel="stylesheet" href="/poly/styles/Map/desktop.css" media="(min-width: 681px)">
-    <link rel="stylesheet" href="/poly/styles/desktop.css" media="(min-width: 681px)">
-    <link rel="stylesheet" href="/poly/styles/Map/mobile.css" media="(max-width: 680px)">
-    <link rel="stylesheet" href="/poly/styles/mobile.css" media="(max-width: 680px)">
-    <link rel="stylesheet" href="/poly/styles/Map/main.css">
-    <link rel="stylesheet" href="/poly/styles/main.css">
-    <link rel="stylesheet" href="styles/filter-ui.css?v=<?= filemtime(__DIR__ . '/styles/filter-ui.css') ?>">
+    <?php include __DIR__ . '/../includes/forms/db-filter-styles.php'; ?>
   <?php endif; ?>
   <!-- Keep the Leaflet height chain local to this page. External theme CSS may be cached independently. -->
   <style>
@@ -83,7 +77,7 @@ $filename_for_css = 'Map';
   <?php endif; ?>
 </head>
 <body class="body">
-  <?php if ($showMapFilterUi) include __DIR__ . '/includes/filter-ui.php'; ?>
+  <?php if ($showMapFilterUi) include __DIR__ . '/../includes/forms/db-filter.php'; ?>
   <div id="map">
     <div id="mapid"></div>
     <div class="dropdown-content" id="polyInfoButton_content"></div>
@@ -98,16 +92,6 @@ $filename_for_css = 'Map';
       'title', 'back', 'next', 'q', 'cachebuster', 'useCoordCenter'
     ]);
 
-    function readStoredMapFilters() {
-      if (!mapFilterPersistenceEnabled) return {};
-      try {
-        const stored = JSON.parse(sessionStorage.getItem(mapFilterStorageKey) || '{}');
-        return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
-      } catch (_error) {
-        return {};
-      }
-    }
-
     function persistMapFilterState(parameters) {
       if (!mapFilterPersistenceEnabled) return;
       const stored = {};
@@ -117,25 +101,13 @@ $filename_for_css = 'Map';
       try { sessionStorage.setItem(mapFilterStorageKey, JSON.stringify(stored)); } catch (_error) {}
     }
 
-    function visibleMapParameters(parameters) {
-      const visible = new URLSearchParams();
-      for (const [key, value] of parameters) {
-        if (mapContextParameters.has(key)) visible.append(key, value);
-      }
-      return visible;
-    }
-
     let activeMapParams = new URLSearchParams(window.location.search);
-    if (mapFilterPersistenceEnabled) {
-      const storedFilters = readStoredMapFilters();
-      for (const [key, value] of Object.entries(storedFilters)) {
-        if (!activeMapParams.has(key) && !mapContextParameters.has(key)) activeMapParams.set(key, String(value));
-      }
-      persistMapFilterState(activeMapParams);
-      const initialVisibleParams = visibleMapParameters(activeMapParams);
-      history.replaceState({}, '', `${window.location.pathname}?${initialVisibleParams.toString()}${window.location.hash}`);
+
+    function writeMapURL() {
+      const url = new URL(window.location.href);
+      url.search = activeMapParams.toString();
+      history.replaceState(history.state, '', url);
     }
-    window.getActiveMapParameters = () => new URLSearchParams(activeMapParams);
 
     const initialCenter = [<?= json_encode($latitude) ?>, <?= json_encode($longitude) ?>];
     const initialZoom = <?= json_encode($zoom) ?>;
@@ -276,8 +248,8 @@ $filename_for_css = 'Map';
     L.control.zoom({ position: 'topleft' }).addTo(map);
     const baseMapLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>',
+      maxZoom: 22,
       maxNativeZoom: 19,
-      maxZoom: 19,
       minZoom: 3,
       tileSize: 256,
       zoomOffset: 0
@@ -288,10 +260,11 @@ $filename_for_css = 'Map';
     const outOfBoundsCleanupThreshold = 2000;
     let initialPinBatchCaptured = false;
     let activePinRequest = null;
-    let requestSequence = 0;
+    const polyMapButtonSpinner = createMapControlSpinner();
     let viewportTimer = null;
-    let lastCompleteViewportBounds = null;
-    let initialLoadComplete = false;
+    let viewportMoving = false;
+    let lastViewportMoveEnd = -Infinity;
+    let viewportLoadDelay = 100;
 
     function normalizeLongitude(value) {
       let longitude = Number(value) % 360;
@@ -322,7 +295,7 @@ $filename_for_css = 'Map';
       return pinAppearances[iconName] || snowballPin;
     }
 
-    function addOrUpdatePin(record) {
+    function preparePinRecord(record) {
       const id = String(record.id);
       if (record.latitude === null || record.longitude === null || record.latitude === '' || record.longitude === '') return null;
       const latitude = Number(record.latitude);
@@ -331,28 +304,47 @@ $filename_for_css = 'Map';
 
       const existing = pinLocations.get(id);
       const appearance = pinAppearanceForRecord(record);
-      if (existing) {
-        const current = existing.getLatLng();
-        if (current.lat !== latitude || current.lng !== longitude) existing.setLatLng([latitude, longitude]);
-        existing.setPinAppearance(appearance);
-        if (!map.hasLayer(existing)) existing.addTo(map);
-        return existing;
+      if (!existing) return { id, latitude, longitude, appearance, existing: null, changed: true };
+
+      const current = existing.getLatLng();
+      const positionChanged = current.lat !== latitude || current.lng !== longitude;
+      const appearanceChanged = existing._pinAppearance !== appearance;
+      const missingFromMap = !map.hasLayer(existing);
+      return {
+        id,
+        latitude,
+        longitude,
+        appearance,
+        existing,
+        positionChanged,
+        appearanceChanged,
+        missingFromMap,
+        changed: positionChanged || appearanceChanged || missingFromMap
+      };
+    }
+
+    function applyPreparedPin(pin) {
+      if (pin.existing) {
+        if (pin.positionChanged) pin.existing.setLatLng([pin.latitude, pin.longitude]);
+        if (pin.appearanceChanged) pin.existing.setPinAppearance(pin.appearance);
+        if (pin.missingFromMap) pin.existing.addTo(map);
+        return pin.existing;
       }
 
-      const popup = `<iframe class="iframe_box" title="CMGM record ${id}" frameborder="0" src="Map-popup.php?id=${encodeURIComponent(id)}"></iframe>`;
-      const marker = new CmgmCanvasPin([latitude, longitude], {
+      const popup = `<iframe class="iframe_box" title="CMGM record ${pin.id}" frameborder="0" src="Map-popup.php?id=${encodeURIComponent(pin.id)}"></iframe>`;
+      const marker = new CmgmCanvasPin([pin.latitude, pin.longitude], {
         renderer: pinRenderer,
         pane: 'markerPane',
         radius: pinRadius,
-        pinAppearance: appearance,
+        pinAppearance: pin.appearance,
         interactive: true,
         bubblingMouseEvents: false
       }).bindPopup(popup, { className: 'custom' }).addTo(map);
-      pinLocations.set(id, marker);
+      pinLocations.set(pin.id, marker);
       return marker;
     }
 
-    function unloadOutOfBoundsPins(invalidateCoverageIfRemoved = false) {
+    function unloadOutOfBoundsPins() {
       if (pinLocations.size <= outOfBoundsCleanupThreshold) return;
 
       const retainedBounds = map.getBounds().pad(0.15);
@@ -372,16 +364,13 @@ $filename_for_css = 'Map';
       }
 
       candidates.sort((a, b) => b.distance - a.distance);
-      let removedPin = false;
       for (const { id, marker } of candidates.slice(0, removalLimit)) {
         map.removeLayer(marker);
         pinLocations.delete(id);
-        removedPin = true;
       }
-      if (invalidateCoverageIfRemoved && removedPin) lastCompleteViewportBounds = null;
     }
 
-    function buildPinRequest(mode, requestBounds = null) {
+    function buildPinRequest(mode) {
       const url = new URL('pins.php', window.location.href);
       const currentParams = new URLSearchParams(activeMapParams);
       currentParams.forEach((value, key) => url.searchParams.append(key, value));
@@ -393,7 +382,7 @@ $filename_for_css = 'Map';
       url.searchParams.set('centerLon', normalizeLongitude(center.lng));
 
       if (mode === 'viewport') {
-        const bounds = requestBounds || map.getBounds().pad(0.1);
+        const bounds = map.getBounds().pad(0.1);
         url.searchParams.set('boundsNELat', Math.min(90, bounds.getNorth()));
         url.searchParams.set('boundsNELon', bounds.getEast());
         url.searchParams.set('boundsSWLat', Math.max(-90, bounds.getSouth()));
@@ -402,78 +391,77 @@ $filename_for_css = 'Map';
       return url;
     }
 
-    function viewportCoveredByCompleteRequest() {
-      if (!lastCompleteViewportBounds) return false;
-      const viewport = map.getBounds();
-      return lastCompleteViewportBounds.contains(viewport.getNorthWest())
-        && lastCompleteViewportBounds.contains(viewport.getSouthEast());
-    }
-
     function nextAnimationFrame() {
       return new Promise(resolve => requestAnimationFrame(resolve));
     }
 
-    async function renderPinBatch(records, sequence) {
+    async function renderPinBatch(records, signal) {
       const loadedMarkers = [];
+      const changedPins = [];
+
+      // Most viewport responses heavily overlap the pins already on the map.
+      // Identify those unchanged records in one inexpensive pass so they do not
+      // consume one animation frame for every 60 records.
+      for (const record of records) {
+        const pin = preparePinRecord(record);
+        if (!pin) continue;
+        if (pin.changed) changedPins.push(pin);
+        else loadedMarkers.push(pin.existing);
+      }
+
       const chunkSize = 60;
-      for (let offset = 0; offset < records.length; offset += chunkSize) {
-        if (sequence !== requestSequence) return [];
-        for (const record of records.slice(offset, offset + chunkSize)) {
-          const marker = addOrUpdatePin(record);
-          if (marker) loadedMarkers.push(marker);
+      for (let offset = 0; offset < changedPins.length; offset += chunkSize) {
+        if (signal.aborted) return [];
+        for (const pin of changedPins.slice(offset, offset + chunkSize)) {
+          loadedMarkers.push(applyPreparedPin(pin));
         }
-        if (offset + chunkSize < records.length) await nextAnimationFrame();
+        if (offset + chunkSize < changedPins.length) await nextAnimationFrame();
       }
       return loadedMarkers;
     }
 
-    async function loadPins(mode = 'viewport') {
-      if (mode === 'viewport' && viewportCoveredByCompleteRequest()) {
-        if (activePinRequest) {
-          activePinRequest.abort();
-          activePinRequest = null;
-          requestSequence++;
-        }
-        unloadOutOfBoundsPins(true);
-        return [];
-      }
+    function cancelPinLoad() {
+      clearTimeout(viewportTimer);
+      viewportTimer = null;
+      polyMapButtonSpinner.setScheduled(false);
+      activePinRequest?.abort();
+    }
 
-      if (activePinRequest) activePinRequest.abort();
+    async function loadPins(mode = 'viewport') {
+      cancelPinLoad();
       const controller = new AbortController();
-      const sequence = ++requestSequence;
+      const { signal } = controller;
       const preserveLoadedBatch = !initialPinBatchCaptured;
       activePinRequest = controller;
-      const requestBounds = mode === 'viewport' ? map.getBounds().pad(0.1) : null;
+      const finishSpinner = polyMapButtonSpinner.begin();
 
       try {
-        const response = await fetch(buildPinRequest(mode, requestBounds), {
-          signal: controller.signal,
+        const response = await fetch(buildPinRequest(mode), {
+          signal,
           headers: { Accept: 'application/json' }
         });
+        if (signal.aborted) return null;
         if (!response.ok) throw new Error(`Pin request failed with HTTP ${response.status}`);
         const payload = await response.json();
-        if (sequence !== requestSequence) return [];
+        if (signal.aborted) return null;
 
-        const loadedMarkers = await renderPinBatch(payload.records || [], sequence);
-        if (sequence !== requestSequence) return [];
+        const loadedMarkers = await renderPinBatch(payload.records || [], signal);
+        if (signal.aborted) return null;
         if (preserveLoadedBatch) {
           // Include any chunks drawn by an immediately superseded startup
           // request as well as the first request that completes successfully.
           for (const id of pinLocations.keys()) persistentInitialPinIds.add(id);
           initialPinBatchCaptured = true;
         }
-        if (mode === 'viewport') {
-          lastCompleteViewportBounds = payload.capped !== true && payload.count < payload.limit
-            ? requestBounds
-            : null;
-          unloadOutOfBoundsPins();
-        }
+        if (mode === 'viewport') unloadOutOfBoundsPins();
         return loadedMarkers;
       } catch (error) {
-        if (error.name !== 'AbortError') console.error('Unable to load map pins:', error);
+        if (signal.aborted) return null;
+        console.error('Unable to load map pins:', error);
         return [];
       } finally {
         if (activePinRequest === controller) activePinRequest = null;
+        finishSpinner();
       }
     }
 
@@ -501,23 +489,15 @@ $filename_for_css = 'Map';
       requestedTags = params.get('tags');
 
       activeMapParams = new URLSearchParams(params);
-      persistMapFilterState(activeMapParams);
-      const visibleParams = visibleMapParameters(activeMapParams);
-      history.replaceState({}, '', `${window.location.pathname}?${visibleParams.toString()}${window.location.hash}`);
-      clearTimeout(viewportTimer);
-      if (activePinRequest) {
-        activePinRequest.abort();
-        activePinRequest = null;
-      }
-      requestSequence++;
+      writeMapURL();
+      cancelPinLoad();
       map.closePopup();
       for (const marker of pinLocations.values()) map.removeLayer(marker);
       pinLocations.clear();
       persistentInitialPinIds.clear();
       initialPinBatchCaptured = false;
-      lastCompleteViewportBounds = null;
 
-      return loadPins('viewport');
+      if (!viewportMoving) return loadPins();
     };
 
     function updateURL() {
@@ -526,9 +506,20 @@ $filename_for_css = 'Map';
       activeMapParams.set('longitude', normalizeLongitude(center.lng));
       activeMapParams.set('zoom', map.getZoom());
       activeMapParams.delete('useCoordCenter');
-      const visibleParams = visibleMapParameters(activeMapParams);
-      history.replaceState(null, '', `${window.location.pathname}?${visibleParams.toString()}${window.location.hash}`);
+      writeMapURL();
     }
+
+    document.getElementById('openMapDB')?.addEventListener('click', () => {
+      const target = new URL('/database/DB.php', window.location.origin);
+      const center = map.getCenter();
+      target.searchParams.set('latitude', center.lat.toFixed(6));
+      target.searchParams.set('longitude', normalizeLongitude(center.lng).toFixed(6));
+      const pinOptions = new Set(['pin_style', 'pin_size', 'limit', 'batch_size']);
+      for (const [key, value] of new URLSearchParams(window.location.search)) {
+        if (!mapContextParameters.has(key) && !pinOptions.has(key)) target.searchParams.append(key, value);
+      }
+      window.location.assign(target.href);
+    });
 
     window.jumpMapToCoordinates = (latitude, longitude, zoom = 16) => {
       const nextLatitude = Number(latitude);
@@ -537,15 +528,12 @@ $filename_for_css = 'Map';
       if (!Number.isFinite(nextLatitude) || nextLatitude < -90 || nextLatitude > 90) return false;
       if (!Number.isFinite(nextLongitude) || nextLongitude < -180 || nextLongitude > 180) return false;
 
-      lastCompleteViewportBounds = null;
       map.closePopup();
       map.setView(
         [nextLatitude, normalizeLongitude(nextLongitude)],
         Number.isFinite(nextZoom) ? nextZoom : 16,
         { animate: false }
       );
-      updateURL();
-      if (initialLoadComplete) scheduleViewportLoad();
       return true;
     };
 
@@ -579,15 +567,15 @@ $filename_for_css = 'Map';
     });
 
     function scheduleViewportLoad() {
-      clearTimeout(viewportTimer);
-      viewportTimer = setTimeout(() => loadPins('viewport'), 120);
+      cancelPinLoad();
+      const now = performance.now();
+      viewportLoadDelay = now - lastViewportMoveEnd <= 1000
+        ? Math.min(400, viewportLoadDelay + 100)
+        : 100;
+      lastViewportMoveEnd = now;
+      polyMapButtonSpinner.setScheduled(true);
+      viewportTimer = setTimeout(loadPins, viewportLoadDelay);
     }
-
-    map.on('moveend', () => {
-      if (!initialLoadComplete) return;
-      updateURL();
-      scheduleViewportLoad();
-    });
 
     map.on('contextmenu', event => {
       const coordinates = `${event.latlng.lat.toFixed(6)}, ${event.latlng.lng.toFixed(6)}`;
@@ -609,6 +597,7 @@ $filename_for_css = 'Map';
           container.id = id;
           if (id === 'polyInfoButton') container.classList.add('poly-info-control');
           container.innerHTML = `<a href="#" title="${title}">${html}</a>`;
+          if (id === 'polyMapButton') polyMapButtonSpinner.attach(container);
           L.DomEvent.disableClickPropagation(container);
           if (clickHandler) {
             L.DomEvent.on(container, 'click', event => {
@@ -622,7 +611,7 @@ $filename_for_css = 'Map';
     }
 
     const PolyInfoButton = makeControl('polyInfoButton', '<span style="font-size:22px">&#9650;</span>', 'Polygon cell info');
-    const PolyMapButton = makeControl('polyMapButton', '<span style="font-size:22px">&#11201;</span>', 'Poly Map', options => navigateToPolyMap(Boolean(options.mini)));
+    const PolyMapButton = makeControl('polyMapButton', <?= json_encode(polyMapControlIconSvg(), JSON_UNESCAPED_SLASHES) ?>, 'Poly Map', options => navigateToPolyMap(Boolean(options.mini)));
     const OpenPolyButton = L.Control.extend({
       onAdd() {
         const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-added-button');
@@ -650,9 +639,10 @@ $filename_for_css = 'Map';
 
     function navigateToPolyMap(mini) {
       const center = map.getCenter();
-      const parentParams = new URLSearchParams(window.parent.location.search);
       persistMapFilterState(activeMapParams);
-      let carrier = activeMapParams.get('carrier') || sessionStorage.getItem('carrier') || parentParams.get('carrier') || '';
+      let carrier = activeMapParams.get('carrier') ?? (mini
+        ? sessionStorage.getItem('carrier') || new URLSearchParams(window.parent.location.search).get('carrier') || ''
+        : '');
       const excluded = carrier.startsWith('!');
       if (excluded) carrier = carrier.slice(1);
 
@@ -667,16 +657,17 @@ $filename_for_css = 'Map';
           .map(([, value]) => value))].join(',');
       }
       const translatedPlmn = plmn ? `${excluded ? '!' : ''}${plmn}` : '';
-      try {
-        const storedPolyFilters = JSON.parse(sessionStorage.getItem('cmgm-poly-map-filter-state-v1') || '{}');
-        const nextPolyFilters = storedPolyFilters && typeof storedPolyFilters === 'object' && !Array.isArray(storedPolyFilters)
-          ? storedPolyFilters
-          : {};
-        nextPolyFilters.plmn = translatedPlmn;
-        sessionStorage.setItem('cmgm-poly-map-filter-state-v1', JSON.stringify(nextPolyFilters));
-      } catch (_error) {}
-
       const target = new URL('/poly/Map.php', window.location.origin);
+      if (!mini) {
+        try {
+          const stored = JSON.parse(sessionStorage.getItem('cmgm-poly-map-filter-state-v1') || '{}');
+          if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+            for (const [key, value] of Object.entries(stored)) {
+              if (key !== 'plmn' && typeof value === 'string' && value !== '') target.searchParams.set(key, value);
+            }
+          }
+        } catch (_error) {}
+      }
       target.searchParams.set('latitude', center.lat);
       target.searchParams.set('longitude', normalizeLongitude(center.lng));
       target.searchParams.set('zoom', map.getZoom());
@@ -738,6 +729,7 @@ $filename_for_css = 'Map';
     async function initializePins() {
       if (useCoordCenter) {
         const markers = await loadPins('initial');
+        if (markers === null) return;
         if (markers.length) {
           const markerBounds = L.featureGroup(markers).getBounds().pad(0.2);
           const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -750,10 +742,8 @@ $filename_for_css = 'Map';
         }
       } else if (polygon.markers.length && !skipPolyZoom) {
         map.fitBounds(L.featureGroup(polygon.markers).getBounds().pad(0.5), { animate: false });
-        await loadPins('viewport');
-        return;
       }
-      await loadPins('viewport');
+      await loadPins();
     }
 
     async function initializeMap() {
@@ -762,12 +752,21 @@ $filename_for_css = 'Map';
       } catch (error) {
         console.error('Unable to initialize map pins:', error);
       } finally {
-        initialLoadComplete = true;
         // Give the shared marker canvas one paint before tile requests begin.
         await nextAnimationFrame();
         baseMapLayer.addTo(map);
       }
     }
+
+    map.on('movestart', () => {
+      viewportMoving = true;
+      cancelPinLoad();
+    });
+    map.on('moveend', () => {
+      viewportMoving = false;
+      scheduleViewportLoad();
+      updateURL();
+    });
 
     initializeMap();
 
@@ -790,7 +789,7 @@ $filename_for_css = 'Map';
     }
   </script>
 
-  <?php if ($showMapFilterUi): ?><script src="js/filter-ui.js?v=<?= filemtime(__DIR__ . '/js/filter-ui.js') ?>"></script><?php endif; ?>
+  <?php if ($showMapFilterUi): ?><script src="/js/db-filter-ui.js"></script><?php endif; ?>
 
   <?php if (!isset($_GET['hideui']) || $_GET['hideui'] !== 'true') include __DIR__ . '/includes/footer.php'; ?>
 </body>

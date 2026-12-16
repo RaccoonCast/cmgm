@@ -22,7 +22,6 @@ AND (status = "verified")';
 
 
 if (!isset($json_flag)) echo "<h3>Pins missing ______</h3><hr>";
-echo "<b>Street view: </b><br>";
 $sql = "SELECT SUM(CASE WHEN (sv_a != '' OR sv_b != '' OR sv_c != '' OR sv_d != '' OR sv_e != '' OR sv_f != '') THEN 1 ELSE 0 END) AS street_view_has_count,
        SUM(CASE WHEN (sv_a = '' AND sv_b = '' AND sv_c = '' AND sv_d = '' AND sv_e = '' AND sv_f = '') THEN 1 ELSE 0 END) AS street_view_does_not_has_count
 		  FROM db WHERE $db_vars;";
@@ -30,7 +29,14 @@ $sql = "SELECT SUM(CASE WHEN (sv_a != '' OR sv_b != '' OR sv_c != '' OR sv_d != 
 $result = $conn->query($sql);
 
 // Output data
-while ($row = $result->fetch_assoc()) {
+if (!isset($_GET['has_street_view'])) while ($row = $result->fetch_assoc()) {
+	echo (!isset($json_flag)) ? "<b>Street View: </b><br>" : "";
+    if (isset($chartSeries)) $chartSeries['Street View'] = [
+        'With Street View' => $row['street_view_has_count'], 'Without Street View' => $row['street_view_does_not_has_count'],
+    ];
+    if (isset($chartSeries)) $chartFilters['Street View'] = [
+        'With Street View' => ['has_street_view' => 'true'], 'Without Street View' => ['has_street_view' => 'false'],
+    ];
 
 	if (isset($_GET['percents_view'])) {
     echo "Sites with: " .  '<a href="' . $current_url . '&has_street_view=true">' . getPercent($row["street_view_has_count"])  . '</a><br>';
@@ -44,7 +50,6 @@ while ($row = $result->fetch_assoc()) {
 	}
 }
 
-echo "<b>Evidence: </b><br>";
 $sql = "SELECT SUM(CASE WHEN (evidence_a != '' OR evidence_b != '' OR evidence_c != '') THEN 1 ELSE 0 END) AS evidence_has_count,
        SUM(CASE WHEN (evidence_a = '' AND evidence_b = '' AND evidence_c = '') THEN 1 ELSE 0 END) AS evidence_does_not_has_count
 		  FROM db WHERE $db_vars";
@@ -52,7 +57,14 @@ $sql = "SELECT SUM(CASE WHEN (evidence_a != '' OR evidence_b != '' OR evidence_c
 $result = $conn->query($sql);
 
 // Output data
-while ($row = $result->fetch_assoc()) {
+if (!isset($_GET['has_evidence'])) while ($row = $result->fetch_assoc()) {
+	echo (!isset($json_flag)) ? "<b>Evidence: </b><br>" : "";
+    if (isset($chartSeries)) $chartSeries['Evidence'] = [
+        'With evidence' => $row['evidence_has_count'], 'Without evidence' => $row['evidence_does_not_has_count'],
+    ];
+    if (isset($chartSeries)) $chartFilters['Evidence'] = [
+        'With evidence' => ['has_evidence' => 'true'], 'Without evidence' => ['has_evidence' => 'false'],
+    ];
 
 	if (isset($_GET['percents_view'])) {
     echo "Sites with: " .  '<a href="' . $current_url . '&has_evidence=true">' . getPercent($row["evidence_has_count"])  . '</a><br>';
@@ -73,6 +85,12 @@ if (!isset($_GET['incomplete'])) {
 
 	// Output data
 	while ($row = $result->fetch_assoc()) {
+        if (isset($chartSeries)) $chartSeries['Completeness'] = [
+            'Incomplete' => $row['incomplete'], 'Complete' => TOTAL - $row['incomplete'],
+        ];
+        if (isset($chartSeries)) $chartFilters['Completeness'] = [
+            'Incomplete' => ['incomplete' => 'true'], 'Complete' => ['incomplete' => 'false'],
+        ];
 
 		if (isset($_GET['percents_view'])) {
 	    echo "<b>Overall incomplete records: </b>" .  '<a href="' . $current_url . '&incomplete=true">' . getPercent($row["incomplete"])  . '</a><br>';

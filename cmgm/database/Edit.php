@@ -38,8 +38,18 @@ if (isset($_GET['new']) OR isset($_GET['pciplus']) OR isset($_POST['new'])) $new
 
 // If $POST_NEW is set, grab a new ID wherever an ID is available.
 if (isset($_POST['new'])) {
-  $id = mysqli_fetch_array(mysqli_query($conn, "SELECT t1.id + 1 FROM db t1 WHERE NOT EXISTS (SELECT id FROM db t2 WHERE t2.id = t1.id + 1) LIMIT 1"))['t1.id + 1'];
-  include "includes/edit/create_new.php";
+  require_once __DIR__ . '/includes/edit/parse_new_coordinates.php';
+  $newCoordinates = parseNewCoordinates($_POST['latitude'] ?? '', $_POST['longitude'] ?? '');
+  if ($newCoordinates === null) {
+    $newCoordinatesError = true;
+    unset($id, $latitude, $longitude);
+  } else {
+    [$latitude, $longitude] = $newCoordinates;
+    $_POST['latitude'] = $latitude;
+    $_POST['longitude'] = $longitude;
+    $id = mysqli_fetch_array(mysqli_query($conn, "SELECT t1.id + 1 FROM db t1 WHERE NOT EXISTS (SELECT id FROM db t2 WHERE t2.id = t1.id + 1) LIMIT 1"))['t1.id + 1'];
+    include "includes/edit/create_new.php";
+  }
 }
 
 // Read data from SQL DB
@@ -67,9 +77,9 @@ if ($padlock == "false") if (isset($lock_status)) lockorunlock($id,$lock_status,
 include "../js/database-edit.js.php";
 
 // SQL Edit Code
-if ($padlock == "false") include "includes/edit/sql_mgm/the_edit_code.php";
+if ($padlock == "false" && !isset($newCoordinatesError)) include "includes/edit/sql_mgm/the_edit_code.php";
 
-if (isset($_GET['id'])) { if (@$_GET['id'] == "new") {
+if (isset($id, $_GET['id'])) { if (@$_GET['id'] == "new") {
   redir("Edit.php?id=$id","0");
 } }
 
@@ -94,12 +104,12 @@ if (isset($_GET['ev'])) { include_once SITE_ROOT . '/includes/functions/convert-
 if (isset($_GET['ph'])) { include_once SITE_ROOT . '/includes/functions/convert-url.php'; redir(convert_url($photo_a),0); }
 // THE FORM
 include "includes/edit/the_form.php";
-if (!isset($delete) && !isset($new) && !isset($_GET['lock_status']) && $padlock == "false") include "includes/edit/widgets.php";
+if (!isset($delete) && !isset($_GET['lock_status']) && $padlock == "false") include "includes/edit/widgets.php";
 ?>
 <?php if ($userID == "guest") {?><br><button onclick="redir('<?php echo $domain_with_http;?>/database/Edit.php?loginprompt=true&id=<?php echo $id; ?>',0)">Login</button> <?php } ?>
 <script> 
 if ( window.history.replaceState ) { window.history.replaceState( null, null, window.location.href );}
-sessionStorage.setItem('carrier', '<?php echo $carrier ?>');
+<?php if (isset($carrier)) { ?> sessionStorage.setItem('carrier', '<?php echo $carrier ?>'); <?php } ?>
 <?php
 $enbs = [];
 for ($i = 1; $i <= 9; $i++) if (!empty(${"LTE_$i"})) $enbs[] = "L" . ${"LTE_$i"};

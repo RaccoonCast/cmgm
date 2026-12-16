@@ -5,6 +5,8 @@ $result = $conn->query($sql);
 if (!isset($json_flag)) echo "<h3>Most pins per day</h3>";
 
 while ($row = $result->fetch_assoc()) {
+  if (isset($chartSeries)) $chartSeries['Creation dates'][$row["date_only"]] = $row["value_occurrence"];
+  if (isset($chartSeries)) $chartFilters['Creation dates'][$row["date_only"]] = ["date" => $row["date_only"]];
   $plural_namething = ($row["value_occurrence"] > 1) ? " records" : " record";
 
   if (isset($_GET['percents_view'])) {

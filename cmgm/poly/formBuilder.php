@@ -17,7 +17,7 @@ $onMap  = ($parentFile == "Map.php");
                 <option <?php if($plmn == "311480") echo "selected"; ?> value="311480">Verizon</option>
                 <option <?php if($plmn == "313340") echo "selected"; ?> value="313340">Dish Wireless</option>
                 <option <?php if($plmn == "311580") echo "selected"; ?> value="311580">US Cellular</option>
-                <option value="" disabled>--</option>
+                <option value="_separator_" disabled>--</option>
                 <option <?php if($plmn == "310410,313100,312680,313790") echo "selected"; ?> value="310410,313100,312680,313790">&#8203;All AT&Ts</option>
                 <?php if (!empty($plmn) && !in_array($plmn, $standard_plmns)): ?><option value="<?php echo $plmn; ?>" selected><?php echo $plmn; ?></option><?php endif; ?>
                 <option value="_custom_">Custom PLMN</option>
@@ -121,8 +121,8 @@ $onMap  = ($parentFile == "Map.php");
             <input class="adv-filter" type="text" id="cells_block_list" name="cells_block_list" placeholder="Blacklist Cells<?= !$onGui ? ' (7,8,9)' : '' ?>" value="<?= isset($cells_block_list) ? $cells_block_list : ''; ?>">
             <?= $onMap ? '<br>' : '' ?>
             <label>eNB Filters</label>
-            <input class="adv-filter" type="text" id="enb_allow_list" name="enb_allow_list" placeholder="Whitelist eNBs<?= !$onGui ? ' (80000-81000)' : '' ?>" value="<?= isset($enb_allow_list) ? $enb_allow_list : ''; ?>">
-            <input class="adv-filter" type="text" id="enb_block_list" name="enb_block_list" placeholder="Blacklist eNBs<?= !$onGui ? ' (1-10,5-10)' : '' ?>" value="<?= isset($enb_block_list) ? $enb_block_list : ''; ?>">
+            <input class="adv-filter" type="text" id="enb_allow_list" name="enb_allow_list" placeholder="Whitelist eNBs<?= !$onGui ? ' (80000-81000,12xxxx)' : '' ?>" value="<?= isset($enb_allow_list) ? $enb_allow_list : ''; ?>">
+            <input class="adv-filter" type="text" id="enb_block_list" name="enb_block_list" placeholder="Blacklist eNBs<?= !$onGui ? ' (1-10,33xxx)' : '' ?>" value="<?= isset($enb_block_list) ? $enb_block_list : ''; ?>">
             <?= $onMap ? '<br>' : '' ?>
             <label>TAC Filters</label>
             <input class="adv-filter" type="text" id="tacs_allow_list" name="tacs_allow_list" placeholder="Whitelist TACs<?= !$onGui ? ' (15279,15301)' : '' ?>" value="<?= isset($tacs_allow_list) ? $tacs_allow_list : ''; ?>">
@@ -192,7 +192,13 @@ $onMap  = ($parentFile == "Map.php");
                 <input class="poly-btn colorized" id="submitButton" type="submit" value="View">
                 <button type="button" class="poly-btn" onclick="location.href=location.href+'&download'">CSV</button>
                 <?php } ?>
+                <?php if ($onMap) { ?><span class="poly-map-view-actions"><?php } ?>
                 <button type="button" class="poly-btn" id="guiMapToggle"><?= $onMap ? 'GUI View' : 'Map' ?></button>
+                <?php if ($onMap && !isMobile() && !isset($_GET['mini'])) { ?>
+                <button type="button" class="poly-btn" id="exportViewButton">Export View</button>
+                <button type="button" class="poly-btn" id="bulkPurgeViewButton" hidden>Purge View</button>
+                <?php } ?>
+                <?php if ($onMap) { ?></span><?php } ?>
          </div>
       </div>
    </div>

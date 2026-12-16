@@ -29,7 +29,7 @@ else if ( $value === "!NULL") { $trimChar = null; } // Support user specifiying 
 elseif ($value !== null) { $value = mysqli_real_escape_string($conn, $value); }
 
 // List of keys to ignore.
-if ($key == "latitude" OR $key == "longitude" OR $key == "zoom" OR $key == "limit" OR $key == "marker_latitude" OR $key == "marker_longitude" OR $key == "back" OR $key == "pin_style" or $key == "q" or $key == "hideui" or $key == "pin_size" OR $key == "title" OR $key == "percents_view" OR $key == "next" OR $key == "cachebuster" or str_contains($key, "poly"))  { ${$key} = $value; }
+if ($key == "latitude" OR $key == "longitude" OR $key == "zoom" OR $key == "limit" OR $key == "marker_latitude" OR $key == "marker_longitude" OR $key == "back" OR $key == "pin_style" or $key == "q" or $key == "hideui" or $key == "pin_size" OR $key == "title" OR $key == "chart" OR $key == "percents_view" OR $key == "next" OR $key == "cachebuster" or str_contains($key, "poly"))  { ${$key} = $value; }
 
 // Filter CMGM IDs with one parameter. Supports a single ID, comma-separated
 // IDs, ranges, or a mixture such as &cmgm_id=44,51,100-125. Keep idlist as a

@@ -6,7 +6,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate');
 header('Cache-Control: post-check=0, pre-check=0', FALSE);
 header('Pragma: no-cache');
 header('Content-Type: application/json');
-
+define('CMGM_PERSISTENT_SQL', true);
 include '../../includes/functions/sqlpw.php'; // doesn't call native
 
 //  cody and alps' purple iphones (CAAPI)

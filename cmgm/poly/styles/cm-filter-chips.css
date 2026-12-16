@@ -1,0 +1,60 @@
+/* chip btns */
+.chip-btn {
+    display: inline-block; 
+    vertical-align: middle;
+    position: relative;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    outline: none;
+}
+
+/* Make the text slidable */
+.btn-text {
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+.chip-btn::before {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%); /* Perfectly center it vertically */
+    font-weight: bold;
+    opacity: 0; /* Invisible in neutral state */
+    transition: opacity 0.2s ease;
+}
+.chip-btn[data-state="include"] .btn-text,
+.chip-btn[data-state="exclude"] .btn-text {
+    transform: translateX(6px); 
+}
+.chip-btn[data-state="include"] {
+    background-color: #198754; 
+    border: 1px solid #198754;
+}
+
+.chip-btn[data-state="exclude"] {
+    background-color: #dc3545; 
+    border: 1px solid #dc3545;
+}
+.chip-btn[data-state="include"]::before { 
+    content: '+'; 
+    opacity: 1;
+}
+.chip-btn[data-state="exclude"]::before { 
+    content: '−'; 
+    opacity: 1; /* Fade the icon in */
+}
+
+/* Stretch the chipContainer */
+#chipContainer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0px;
+        width: 100%;
+}
+#chipContainer .chip-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    box-sizing: border-box;
+}

@@ -44,12 +44,14 @@ while ($row = $result->fetch_assoc()) {
     }
 
     // Generate new key for additionally filtered tag.  
+    if (isset($chartSeries)) $chartSeries['Tag occurrences'][$tag] = $row["tag_count"];
     $i = 1;
     while (isset($_GET["tags_$i"])) {
         $i++;
     }
 
     $tag_for_url = $current_url . "&tags_$i=" . urlencode($tag);
+    if (isset($chartSeries)) $chartFilters['Tag occurrences'][$tag] = ["tags_$i" => $tag];
     
     $url = '<a href="'. $tag_for_url.'">'.$tag.'</a>';  
     $plural_namething = ($row["tag_count"] > 1) ? " records" : " record";  

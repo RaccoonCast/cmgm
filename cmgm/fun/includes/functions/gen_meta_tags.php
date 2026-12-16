@@ -28,7 +28,7 @@ $months = [
 ];
 
 foreach ($_GET as $key => $value) {
-    if (!in_array($key, ['limit', 'q', 'showsql']) && $value !== '') {
+    if (!in_array($key, ['limit', 'q', 'showsql', 'chart']) && $value !== '') {
         switch ($key) {
             // Use month-formatting
             case 'month':

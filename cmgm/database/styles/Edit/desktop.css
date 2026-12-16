@@ -11,6 +11,11 @@ label {
 textarea {
 	display: block;
 }
+.mobile-coordinate-row,
+.mobile-address-grid,
+.mobile-misc-grid {
+	display: contents;
+}
 input[type=text],input[type=search],input[type=number],option,select {
     height: 34px;
 		padding: 4px;
@@ -108,6 +113,7 @@ abbr, .nounderline {text-decoration: none!important;}
 }
 
 .pad-small-link {margin: 0em 0.25em 0em 0em; padding: 0.08em 0.1em 0.08em 0.2em; text-align: right; font-size: 1.07em; display:inline}
+.misc_label a.cmgm-pin-visited { color: #c58af9; }
 
 /* WIDGET AND NO TEXT DECORAITON!!! */
 .widget {

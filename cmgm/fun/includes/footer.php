@@ -1,18 +1,29 @@
 <?php
 // URLs for navigation
-    $map_url = $domain_with_http . "/map/?useCoordCenter" . preg_replace('/\/fun\/\?limit=\d+/', '', $current_url);
-    $db_url = $domain_with_http . "/database/DB.php?latitude=" . $default_latitude . "&longitude=" . $default_longitude . "&zoom=11" . preg_replace('/\/fun\/\?limit=\d+/', '', $current_url);
-    $fun_percents_url = !isset($_GET['percents_view']) ? '<a href="' . $current_url . '&percents_view">Stats with percentages</a>' :
-                                                         '<a href="' . str_replace("&percents_view", "", $current_url) . '">Stats with raw numbers</a>';
-    $fun_url = $domain_with_http . "/fun/?limit=15";
+    $filterParams = $statParams;
+    unset($filterParams['limit'], $filterParams['q'], $filterParams['percents_view'], $filterParams['showsql'], $filterParams['chart']);
+    $map_url = funHref($domain_with_http . '/map/', array_replace($filterParams, ['useCoordCenter' => '']));
+    $db_url = funHref($domain_with_http . '/database/DB.php', array_replace([
+        'latitude' => $default_latitude,
+        'longitude' => $default_longitude,
+        'zoom' => 11,
+    ], $filterParams));
+
+    $percentParams = $statParams;
+    $showPercentages = isset($percentParams['percents_view']);
+    if ($showPercentages) unset($percentParams['percents_view']);
+    else $percentParams['percents_view'] = '';
+    $percentUrl = funHref('/fun/', $percentParams);
+    $percentLabel = $showPercentages ? 'Stats with raw numbers' : 'Stats with percentages';
+    $fun_url = funHref($domain_with_http . '/fun/');
 
     // Output navigation links
     echo '<div id="footerContainer"><footer>';
     echo '<a href='.$domain_with_http.'>Home</a>';
-    echo '<a href='.$map_url.'>Map</a>';
-    echo '<a href='.$db_url.'>DB</a>';
+    echo '<a href="'.$map_url.'">Map</a>';
+    echo '<a href="'.$db_url.'">DB</a>';
     echo '<span id="divider"></span>';
-    echo ''.$fun_percents_url.'';
-    echo '<a href='.$fun_url.'>Clear all filters</a>';
+    echo '<a href="'.$percentUrl.'">'.$percentLabel.'</a>';
+    echo '<a href="'.$fun_url.'">Clear all filters</a>';
     echo '</footer></div>'
 ?>

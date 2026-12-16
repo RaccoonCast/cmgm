@@ -34,5 +34,11 @@ if (strtoupper(substr(PHP_OS, 0, 3))) {
   $password = file_get_contents($siteroot . "\secret_sql_login.hiddenpass", true);
 }
 $dbname = 'cmgm';
+$usePersistentSql = defined('CMGM_PERSISTENT_SQL') && CMGM_PERSISTENT_SQL;
+
+if ($usePersistentSql) {
+    $servername = 'p:' . $servername;
+}
+
 $conn = mysqli_connect($servername, $db_username, $password, $dbname);
 ?>

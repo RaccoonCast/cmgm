@@ -8,6 +8,8 @@ $year_tmp = isset($_GET['year']) ? "during {$_GET['year']}" : "during every year
 if (!isset($json_flag)) echo "<h3>Pins created $year_tmp</h3>";
 
 while ($row = $result->fetch_assoc()) {
+  if (isset($chartSeries)) $chartSeries['Creation months'][$monthNames[$row["month"]]] = $row["count"];
+  if (isset($chartSeries)) $chartFilters['Creation months'][$monthNames[$row["month"]]] = ["month" => $row["month"]];
 
    if (isset($_GET['percents_view'])) {
     echo $monthNames[$row["month"]] . ': ' . '<a href="'.$current_url . '&month='. $row["month"].'">'.getPercent($row["count"]).'</a><br>';

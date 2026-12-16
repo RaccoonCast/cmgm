@@ -1,0 +1,18 @@
+.map-control-spinner svg {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  transform-origin: center;
+  transform: rotate(0deg);
+}
+
+.map-control-spinner.is-loading svg {
+  animation: map-control-spin 1.25s linear infinite;
+}
+
+@keyframes map-control-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -65,6 +65,7 @@ if (array_diff($possible, $exclude)) {
 
 
 // Filter 2: Location (latitude & longitude)
+$whereFiltersCmLocation = '';
 if ($boundsNELat !== null && $boundsNELon !== null && $boundsSWLat !== null && $boundsSWLon !== null) {
     // Calculate Distances & Center Point
     $latDiff = abs($boundsNELat - $boundsSWLat);
@@ -246,24 +247,44 @@ if ($tacs_block_list !== null) {
     }
 }
 
+function parseEnbFilterToken($token) {
+    if (preg_match('/^(\d+)(x+)$/i', $token, $matches)) {
+        $wildcardLength = strlen($matches[2]);
+        return [
+            'range' => true,
+            'start' => $matches[1] . str_repeat('0', $wildcardLength),
+            'end' => $matches[1] . str_repeat('9', $wildcardLength)
+        ];
+    }
+
+    if (preg_match('/^(\d+)-(\d+)$/', $token, $matches)) {
+        return [
+            'range' => true,
+            'start' => $matches[1],
+            'end' => $matches[2]
+        ];
+    }
+
+    return [
+        'range' => false,
+        'value' => (int) $token
+    ];
+}
+
 // Filter 7: By eNB Range (eNB allow_list ranges)
 if ($enb_allow_list !== null) {
-    $enbAllowArray = explode(',', $enb_allow_list);
+    $enbAllowArray = preg_split('/[\s,]+/', trim($enb_allow_list));
     $enbConditions = [];
 
-    foreach ($enbAllowArray as $range) {
-        if (strpos($range, '-') !== false) {
-            $bounds = explode('-', $range);
-            if (count($bounds) == 2) {
-            $start = (int)$bounds[0];
-            $end   = (int)$bounds[1];
-            $enbConditions[] = "enb BETWEEN $start AND $end";
-            }
+    foreach ($enbAllowArray as $token) {
+        $parsed = parseEnbFilterToken($token);
+        if ($parsed['range']) {
+            $enbConditions[] = "enb BETWEEN {$parsed['start']} AND {$parsed['end']}";
         } else {
-            $enbConditions[] = "enb = $range";
+            $enbConditions[] = "enb = {$parsed['value']}";
         }
-        }
-        $bounds = explode('-', $range);
+    }
+
     if (!empty($enbConditions)) {
         $whereFilters .= "AND (" . implode(' OR ', $enbConditions) . ") ";
     }
@@ -271,22 +292,18 @@ if ($enb_allow_list !== null) {
 
 // eNB blocklist ranges
 if ($enb_block_list !== null) {
-    $enbBlockArray = explode(',', $enb_block_list);
+    $enbBlockArray = preg_split('/[\s,]+/', trim($enb_block_list));
     $enbConditions = [];
 
-    foreach ($enbBlockArray as $range) {
-        if (strpos($range, '-') !== false) {
-            $bounds = explode('-', $range);
-            if (count($bounds) == 2) {
-            $start = (int)$bounds[0];
-            $end   = (int)$bounds[1];
-            $enbConditions[] = "enb NOT BETWEEN $start AND $end";
-            }
+    foreach ($enbBlockArray as $token) {
+        $parsed = parseEnbFilterToken($token);
+        if ($parsed['range']) {
+            $enbConditions[] = "enb NOT BETWEEN {$parsed['start']} AND {$parsed['end']}";
         } else {
-            $enbConditions[] = "enb != $range";
+            $enbConditions[] = "enb != {$parsed['value']}";
         }
-        }
-        $bounds = explode('-', $range);
+    }
+
     if (!empty($enbConditions)) {
         $whereFilters .= "AND (" . implode(' AND ', $enbConditions) . ") ";
     }
@@ -379,8 +396,8 @@ if ($reach !== null) {
 
 // Filter 12: CM Filters
 if ($view_mode == "cm") {
-    $cmIncludes = isset($_GET['cm_includes']) ? explode(',', $_GET['cm_includes']) : [];
-    $cmexcludes = isset($_GET['cm_excludes']) ? explode(',', $_GET['cm_excludes']) : [];
+    $cmIncludes = $cm_includes === null ? [] : explode(',', $cm_includes);
+    $cmexcludes = $cm_excludes === null ? [] : explode(',', $cm_excludes);
 
     $validTowerTypes = ['DAS', 'PICO', 'COW', 'DECOMMISSIONED', 'MICRO'];
 
@@ -451,6 +468,11 @@ if ($view_mode == "cells") {
     if (!isset($centerLon)) $centerLon = $longitude;
     if (!isset($centerLat)) $centerLat = $latitude;
 
+    // Only capped requests need to rank towers before selecting the first batch.
+    $cellIndexHint = $limit === 0 ? '' : ' FORCE INDEX (idx_coords)';
+    $cellTowerOrder = $limit === 0 ? '' :
+        "ORDER BY ST_Distance_Sphere(ST_SRID(POINT(AVG(longitude), AVG(latitude)), 4326), ST_SRID(POINT($centerLon, $centerLat), 4326)) ASC";
+
     $prefixedKeys = implode(', ', array_map(fn($k) => "main." . trim($k), explode(',', $keys)));
 
     $mainWhereFilters = str_replace(
@@ -462,10 +484,10 @@ if ($view_mode == "cells") {
     $sql_query = "
     WITH selected_enbs AS (
         SELECT plmn, enb, AVG(latitude) AS latitude, AVG(longitude) AS longitude
-        FROM $tableName FORCE INDEX (idx_coords)
+        FROM $tableName$cellIndexHint
         WHERE $whereFilters$whereFiltersLocation 
         GROUP by plmn, enb
-        ORDER BY ST_Distance_Sphere(ST_SRID(POINT(AVG(longitude), AVG(latitude)), 4326), ST_SRID(POINT($centerLon, $centerLat), 4326)) ASC
+        $cellTowerOrder
         $limitClause
     )
     SELECT $prefixedKeys $locationFilter 
@@ -491,7 +513,9 @@ $orderByLon = isset($centerLon) ? $centerLon : $longitude;
 $orderByLat = isset($centerLat) ? $centerLat : $latitude;
 $orderBy_cells = "ORDER BY ST_Distance_Sphere(coords, ST_SRID(POINT($orderByLon, $orderByLat), 4326)) ASC ";
 $orderBy_enbs = "ORDER BY ST_Distance_Sphere(poly_coords, ST_SRID(POINT($orderByLon, $orderByLat), 4326)) ASC ";
-$orderBy_cm = "ORDER BY ST_Distance_Sphere(cm_coords, ST_SRID(POINT($orderByLon, $orderByLat), 4326)) ASC ";
+$orderBy_cm = $orderByLon !== null && $orderByLat !== null
+    ? "ORDER BY ST_Distance_Sphere(cm_coords, ST_SRID(POINT($orderByLon, $orderByLat), 4326)) ASC "
+    : "ORDER BY plmn, rat, enb ";
 
 $sql_query .= ${"orderBy_$view_mode"};
 

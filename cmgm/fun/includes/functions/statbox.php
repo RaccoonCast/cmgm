@@ -1,35 +1,41 @@
 <?php
-    function statBox($file, $db_vars, $conn, $domain_with_http) {
-      $limit = is_numeric($_GET['limit']) ? $_GET['limit'] : 15;
-      if (isset($_GET['q'])) $limit = 99999;
+    function funHref($path, array $params = []) {
+      $query = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+      return htmlspecialchars($path . ($query === '' ? '' : '?' . $query), ENT_QUOTES, 'UTF-8');
+    }
 
-      $curPageName = substr($_SERVER["SCRIPT_NAME"],strrpos($_SERVER["SCRIPT_NAME"],"/")+1);  
-
-      $current_url = $_SERVER['REQUEST_URI'];
-      if (!str_contains($current_url, 'limit')) {
-        if (!str_contains($current_url, '?')) {
-          $current_url .= '?limit=15';
-        } else {
-          $current_url .= '&limit=15';
-        }
-        
+    function statBox($file, $db_vars, $conn, array $statParams) {
+      $limit = isset($statParams['q']) ? 99999 : $statParams['limit'];
+      $showChart = isset($statParams['q']);
+      if ($showChart) {
+        $chartSeries = [];
+        $chartFilters = [];
       }
-      echo '<div class="statistics-container' . ($file == 'count_tower_properties.php' ? ' tower-container' : '') . '">';
+      // Count templates append filters to this URL, so it always includes a query.
+      $current_url = funHref('/fun/', $statParams);
+      echo '<div class="statistics-container' . ($file == 'count_tower_properties.php' ? ' tower-container' : '') . ($showChart ? ' stat-with-chart' : '') . '">';
       echo '<div class="stat-box '.'">';
+      echo '<div class="stat-content">';
       include "includes/counts/$file";
-      $api_link = str_replace("/fun/", "/api/pciplus/fun.php", $current_url) . "&q=$file";
-      $just_this_link = str_replace("/fun/", "/fun/ViewMore.php", $current_url);
+      echo '</div>';
+      $detailParams = array_replace($statParams, ['q' => $file]);
+      unset($detailParams['chart']);
+      $api_link = funHref('/api/pciplus/fun.php', $detailParams);
       echo '<div class="bottomlink">';
 
       if (!isset($_GET['q'])) {
-          echo '<a href="'. $current_url . '&q=' . $file . '">Just this </a> | ';
+          echo '<a href="'. funHref('/fun/', $detailParams) . '">Just this </a> | ';
         } else {
-          echo '<a href="'.str_replace("&q=" . $_GET['q'], "", $current_url).'">View all stats</a> | '; // Link to the file
+          $overviewParams = $statParams;
+          unset($overviewParams['q'], $overviewParams['chart']);
+          echo '<a href="'.funHref('/fun/', $overviewParams).'">View all stats</a> | ';
         }
 
         echo '<a href="#" onclick="hideStatBox(this);">Hide Me </a> | ';
         echo '<a href="'.$api_link.'">API Link</a>';
-        echo '</div></div></div>';
+        echo '</div></div>';
+        if ($showChart) include __DIR__ . '/pie_chart.php';
+        echo '</div>';
     }
 
 

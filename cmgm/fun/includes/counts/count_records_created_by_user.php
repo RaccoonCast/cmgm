@@ -6,6 +6,8 @@ $sql = "SELECT created_by, COUNT(created_by) AS count FROM db WHERE $db_vars GRO
 $result = $conn->query($sql);
 
 while ($row = $result->fetch_assoc()) {
+  if (isset($chartSeries)) $chartSeries['Created by'][$row["created_by"]] = $row["count"];
+  if (isset($chartSeries)) $chartFilters['Created by'][$row["created_by"]] = ["username" => $row["created_by"]];
   $url = '<a href="' . $current_url . '&username='.$row["created_by"].'">'. $row["created_by"].'</a>';
 
   $plural_namething = ($row["count"] > 1) ? " records" : " record";

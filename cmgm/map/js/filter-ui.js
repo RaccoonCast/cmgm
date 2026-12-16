@@ -12,9 +12,11 @@
   const batchSize = document.getElementById('request_batch_size');
   const cmgmIdInput = form.elements.cmgm_id;
   const stateChips = [...form.querySelectorAll('[data-filter-name]')];
-  let currentParams = typeof window.getActiveMapParameters === 'function'
-    ? window.getActiveMapParameters()
-    : new URLSearchParams(window.location.search);
+  const currentParams = new URLSearchParams(window.location.search);
+  const likeFields = new Set([...document.querySelectorAll('#mapDbFilterFields option')]
+    .map(option => option.value.toLowerCase()));
+  const isLikeFilter = (field, value) => likeFields.has(field.toLowerCase())
+    && value.length > 2 && value.startsWith('%') && value.endsWith('%');
 
   const contextParameters = new Set([
     'latitude', 'longitude', 'zoom', 'polygon', 'polygonlabels', 'skipPolyZoom',
@@ -50,6 +52,7 @@
   for (const element of form.elements) {
     if (!element.name || !currentParams.has(element.name)) continue;
     const value = currentParams.get(element.name) ?? '';
+    if (isLikeFilter(element.name, value)) continue;
     if (element instanceof HTMLSelectElement) ensureSelectValue(element, value);
     else element.value = value;
   }
@@ -80,8 +83,8 @@
     return { operator: 'equals', value: rawValue };
   }
 
-  function addAdvancedRow(field = '', rawValue = '') {
-    const decoded = decodeOperator(String(rawValue));
+  function addAdvancedRow(field = '', rawValue = '', isLike = false) {
+    const decoded = isLike ? { operator: 'like', value: rawValue.slice(1, -1) } : decodeOperator(String(rawValue));
     const row = document.createElement('div');
     row.className = 'map-advanced-filter-row';
     row.innerHTML = `
@@ -89,6 +92,7 @@
       <select class="map-advanced-operator" aria-label="Filter operator">
         <option value="equals">=</option>
         <option value="not">≠</option>
+        <option value="like">Like</option>
         <option value="min">≥</option>
         <option value="max">≤</option>
         <option value="empty">Empty</option>
@@ -113,6 +117,10 @@
   }
 
   for (const [key, value] of currentParams) {
+    if (isLikeFilter(key, value)) {
+      addAdvancedRow(key, value, true);
+      continue;
+    }
     if (contextParameters.has(key) || representedParameters.has(key)) continue;
     addAdvancedRow(key, value);
   }
@@ -130,7 +138,7 @@
 
   function baseParameters() {
     const next = new URLSearchParams();
-    for (const [key, value] of currentParams) {
+    for (const [key, value] of new URLSearchParams(window.location.search)) {
       if (contextParameters.has(key)) next.append(key, value);
     }
     if (typeof map !== 'undefined') {
@@ -144,6 +152,7 @@
   }
 
   function encodeAdvancedValue(operator, value) {
+    if (operator === 'like') return `%${value}%`;
     if (operator === 'empty') return 'NULL';
     if (operator === 'not-empty') return '!NULL';
     if (operator === 'not') return `!${value}`;
@@ -169,14 +178,20 @@
     });
     if (fileValue.value.trim()) next.set(fileMode.value, fileValue.value.trim());
     for (const row of advancedRows.children) {
-      const field = row.querySelector('.map-advanced-field').value.trim();
+      const fieldInput = row.querySelector('.map-advanced-field');
+      const field = fieldInput.value.trim();
       const operator = row.querySelector('.map-advanced-operator').value;
       const value = row.querySelector('.map-advanced-value').value.trim();
       if (!field || (!value && !['empty', 'not-empty'].includes(operator))) continue;
+      if (operator === 'like' && !likeFields.has(field.toLowerCase())) {
+        fieldInput.setCustomValidity('Choose a database field from the list for Like.');
+        fieldInput.reportValidity();
+        fieldInput.setCustomValidity('');
+        return;
+      }
       next.set(field, encodeAdvancedValue(operator, value));
     }
     if (!next.has('pin_style')) next.set('pin_style', 'carrier');
-    currentParams = new URLSearchParams(next);
 
     if (typeof window.refreshMapFilters === 'function') {
       await window.refreshMapFilters(next);
@@ -248,7 +263,6 @@
     updateBatchLabel(batchSize.dataset.defaultValue);
     const next = baseParameters();
     next.set('pin_style', 'carrier');
-    currentParams = new URLSearchParams(next);
     if (typeof window.refreshMapFilters === 'function') await window.refreshMapFilters(next);
     else history.replaceState({}, '', `${window.location.pathname}?${next.toString()}${window.location.hash}`);
   });

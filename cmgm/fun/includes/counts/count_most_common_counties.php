@@ -6,6 +6,8 @@ if (!isset($json_flag)) echo "<h3>Most Common Counties</h3>";
 
 while ($row = $result->fetch_assoc()) {
   $location = $row["county"] . ', ' . $row['state'];
+  if (isset($chartSeries)) $chartSeries['Counties'][$location] = $row["county_count"];
+  if (isset($chartSeries)) $chartFilters['Counties'][$location] = ["county" => $row["county"], "state" => $row["state"]];
   $location_for_url = $current_url . "&county=" . $row["county"] . "&state=" . $row['state'];
 
   $url = '<a href="'. $location_for_url.'">'.$location.'</a>';

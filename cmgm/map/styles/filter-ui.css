@@ -169,7 +169,7 @@
 
 .map-filter-toolbar .map-filter-actions {
   display: grid;
-  grid-template-columns: minmax(0, 2.7fr) minmax(0, 2fr) minmax(0, 1fr) max-content max-content;
+  grid-template-columns: 30px minmax(0, 2.7fr) minmax(0, 2fr) minmax(0, 1fr) max-content max-content;
   gap: 4px;
   width: 100%;
 }
@@ -189,6 +189,11 @@
   margin: 0 !important;
 }
 
+.map-filter-toolbar .map-filter-actions #openMapDB {
+  min-width: 0;
+  padding-inline: 3px;
+}
+
 .map-filter-toolbar .map-filter-actions #request_batch_size {
   display: block;
   width: 100%;
@@ -196,7 +201,7 @@
 
 @media (min-width: 681px) {
   .map-filter-toolbar .map-filter-actions {
-    grid-template-columns: minmax(0, 1fr) 190px 127px max-content max-content;
+    grid-template-columns: 34px minmax(0, 1fr) 178px 116px max-content max-content;
   }
 }
 
@@ -207,6 +212,8 @@
 
   .map-filter-toolbar #hamburger-area {
     max-height: calc(100vh - 140px);
+    margin: 0 !important;
+    padding: 0;
   }
 
   .map-filter-toolbar #carrier { width: 25%; }
@@ -224,6 +231,8 @@
   .map-filter-toolbar .map-filter-row,
   .map-filter-toolbar .map-file-search-row {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
   }
 
   .map-filter-toolbar .map-filter-row > label,
@@ -235,14 +244,25 @@
   .map-filter-toolbar .map-two-column-row,
   .map-filter-toolbar .map-three-column-row,
   .map-filter-toolbar .map-four-column-row,
+  .map-filter-toolbar .map-place-fields,
   .map-filter-toolbar .map-place-fields-one,
   .map-filter-toolbar .map-place-fields-two,
-  .map-filter-toolbar .map-network-regions {
+  .map-filter-toolbar .map-network-regions,
+  .map-filter-toolbar .map-file-fields,
+  .map-filter-toolbar .map-filter-actions,
+  .map-filter-toolbar #chipContainer,
+  .map-filter-toolbar #mapAdvancedFilterRows {
     gap: 0;
+  }
+
+  .map-filter-toolbar #mapAdvancedFilterRows:not(:empty),
+  .map-filter-toolbar #mapAdvancedFilterRows:empty + .map-filter-actions {
+    margin: 0;
   }
 
   .map-filter-toolbar .map-advanced-filter-row {
     grid-template-columns: minmax(88px, 1fr) 70px minmax(80px, 1fr) 36px;
+    column-gap: 0;
   }
 }
 

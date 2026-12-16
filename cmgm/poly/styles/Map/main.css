@@ -1,3 +1,5 @@
+@import url("../cm-filter-chips.css");
+
 body,
 html {
     margin: 0;
@@ -27,7 +29,8 @@ input[type="checkbox"] {
     cursor: pointer;
     font-size: 13px;
 }
-button {
+button,
+#towerTypeCellMapperLink {
      border: 1px solid;
 }
 /* Use both together to ensure coverage */
@@ -97,11 +100,12 @@ button {
     width: unset !important;
     height: unset !important;
 }
+
 :disabled {
     text-decoration: line-through;
 }
 
-#purge-modal-overlay {
+.poly-modal-overlay {
     position: fixed;
     top: 0;
     left: 0;
@@ -113,11 +117,14 @@ button {
     align-items: center;
 }
 
-#purge-modal {
+.poly-modal {
     padding: 25px;
     border-radius: 8px;
     min-width: 300px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); 
+    width: min(520px, calc(100vw - 32px));
+    max-width: 520px;
+    box-sizing: border-box;
 }
 #purge-modal label {
     margin-right: 10px;
@@ -127,8 +134,71 @@ button {
 #purge-modal input[class="cell-checkbox"] {
     margin: 10px 0px 10px 0px;
 }
+.tower-type-current {
+    margin: 12px 0;
+}
+.tower-type-option-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.tower-type-option {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 10px;
+    border: 1px solid rgba(127, 127, 127, 0.55);
+    border-radius: 5px;
+    user-select: none;
+}
+.tower-type-option.is-current {
+    border-color: var(--accent-color) !important;
+    box-shadow: 0 0 0 1px var(--accent-color);
+}
+.tower-type-option small {
+    margin-left: auto;
+    opacity: 0.75;
+}
+.tower-type-option.is-disabled {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+.tower-type-help,
+.tower-type-status {
+    margin-top: 12px;
+    font-size: 12px;
+}
+.tower-type-status {
+    min-height: 1.2em;
+}
+#towerTypeCellMapperLink[aria-disabled="true"] {
+    pointer-events: none;
+    opacity: 0.55;
+}
+#towerTypeCellMapperLink,
+#towerTypeCellMapperLink:visited,
+#towerTypeCellMapperLink:hover,
+#towerTypeCellMapperLink:active {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    color: inherit !important;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+.modal-actions::after {
+    content: '';
+    display: block;
+    clear: both;
+}
 .modal-actions .floatright {
     float: right;
+}
+@media (max-width: 480px) {
+    .tower-type-option-grid {
+        grid-template-columns: 1fr;
+    }
 }
 /* Highlights the target eNB label in bright yellow */
 .target-enb-highlight,.target-enb-yellow {
@@ -192,63 +262,3 @@ button {
     pointer-events: none;
 }
 
-/* chip btns */
-.chip-btn {
-    display: inline-block; 
-    vertical-align: middle;
-    position: relative;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    user-select: none;
-    outline: none;
-}
-
-/* Make the text slidable */
-.btn-text {
-    display: inline-block;
-    transition: transform 0.2s ease;
-}
-.chip-btn::before {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%); /* Perfectly center it vertically */
-    font-weight: bold;
-    opacity: 0; /* Invisible in neutral state */
-    transition: opacity 0.2s ease;
-}
-.chip-btn[data-state="include"] .btn-text,
-.chip-btn[data-state="exclude"] .btn-text {
-    transform: translateX(6px); 
-}
-.chip-btn[data-state="include"] {
-    background-color: #198754; 
-    border: 1px solid #198754;
-}
-
-.chip-btn[data-state="exclude"] {
-    background-color: #dc3545; 
-    border: 1px solid #dc3545;
-}
-.chip-btn[data-state="include"]::before { 
-    content: '+'; 
-    opacity: 1;
-}
-.chip-btn[data-state="exclude"]::before { 
-    content: '−'; 
-    opacity: 1; /* Fade the icon in */
-}
-
-/* Stretch the chipContainer */
-#chipContainer {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0px;
-        width: 100%;
-}
-#chipContainer .chip-btn {
-    flex: 1 1 auto;
-    text-align: center;
-    box-sizing: border-box;
-}

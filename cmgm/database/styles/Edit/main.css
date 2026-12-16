@@ -2,6 +2,11 @@
 .notes,.edit_history {width:100%; height: 100%; resize: none;}
 .notes-compact,.edit_history {width:100%; resize: none;}
 .flex {display: flex;}
+.flex > .notes_compact,
+.flex > .edit_history_compact {
+	height: auto;
+	align-self: stretch;
+}
 input[type=text],input[type=number],option,select,.notes,.edit_history  {
 		box-sizing: border-box;
 		-webkit-box-sizing: border-box;
@@ -29,7 +34,8 @@ input::-webkit-inner-spin-button {
 
 /* Firefox */
 input[type=number] {
-  -moz-appearance: textfield;
+  appearance: textfield !important;
+  -moz-appearance: textfield !important;
 }
 
 /* clears the ‘X’ from Chrome */

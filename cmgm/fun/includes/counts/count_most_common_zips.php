@@ -6,6 +6,8 @@ if (!isset($json_flag)) echo "<h3>Most common zip codes</h3>";
 
 while ($row = $result->fetch_assoc()) {
   $location = $row["zip"];
+  if (isset($chartSeries)) $chartSeries['ZIP codes'][$location] = $row["zip_count"];
+  if (isset($chartSeries)) $chartFilters['ZIP codes'][$location] = ["zip" => $location];
   $location_for_url = $current_url . "&zip=" . $row["zip"];
 
   $url = '<a href="'. $location_for_url.'">'.$location.'</a>';

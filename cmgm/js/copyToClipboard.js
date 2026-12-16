@@ -1,5 +1,6 @@
 
  function copyToClipboard(text) {
+    var previousFocus = document.activeElement;
     var dummy = document.createElement("textarea");
     // to avoid breaking orgain page when copying more words
     // cant copy when adding below this code
@@ -10,6 +11,9 @@
     dummy.select();
     document.execCommand("copy");
     document.body.removeChild(dummy);
+    if (previousFocus && typeof previousFocus.focus === "function") {
+        previousFocus.focus({ preventScroll: true });
+    }
 }
 // PRETTY INFO DISPLAY
 function getQueryVariable(variable)

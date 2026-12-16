@@ -15,6 +15,12 @@ if (!isset($_GET['status'])) {
 
   // Output data
   while ($row = $result->fetch_assoc()) {
+    if (isset($chartSeries)) $chartSeries['Verification'] = [
+      'Verified' => $row['verified_true_count'], 'Unverified' => $row['verified_false_count'],
+    ];
+    if (isset($chartSeries)) $chartFilters['Verification'] = [
+      'Verified' => ['status' => 'verified'], 'Unverified' => ['status' => 'unverified'],
+    ];
 
   if (isset($_GET['percents_view'])) {
     echo "Verified sites: " .  '<a href="' . $current_url . '&status=verified">' . getPercent($row["verified_true_count"])  . '</a><br>';
@@ -43,7 +49,9 @@ if (!isset($_GET['carrier'])) {
       $carrierCounts[$carrier] = $row['count'];
       $result->close();
     }
+    if (isset($chartSeries)) $chartSeries['Carrier'] = $carrierCounts;
     foreach ($carrierCounts as $carrier => $count) {
+      if (isset($chartSeries)) $chartFilters['Carrier'][$carrier] = ['carrier' => $carrier];
 
       if (isset($_GET['percents_view'])) {
         echo $carrier .  ': <a href="' . $current_url . '&carrier=' . $carrier . '">' . getPercent($count)  . '</a><br>';
@@ -70,6 +78,12 @@ if (!isset($_GET['concealed'])) {
 
 	// Output data
 	while ($row = $result->fetch_assoc()) {
+        if (isset($chartSeries)) $chartSeries['Visibility'] = [
+          'Concealed' => $row['concealed_true_count'], 'Unconcealed' => $row['concealed_false_count'],
+        ];
+        if (isset($chartSeries)) $chartFilters['Visibility'] = [
+          'Concealed' => ['concealed' => 'true'], 'Unconcealed' => ['concealed' => 'false'],
+        ];
 	
 		if (isset($_GET['percents_view'])) {
     echo "Concealed sites: " .  '<a href="' . $current_url . '&concealed=true">' . getPercent($row["concealed_true_count"])  . '</a><br>';
@@ -98,6 +112,13 @@ if (!isset($_GET['cellsite_type'])) {
     $category = ucfirst(explode('_', $row['cellsite_type'])[0]);
     $cellsite_type = $options[$category][$row['cellsite_type']];
     $cellsite_type_normalized = $cellsite_type . @$category_suffix;
+    if (isset($chartSeries)) {
+      $chartLabel = isset($chartSeries['Cellsite types'][$cellsite_type_normalized])
+        ? $cellsite_type_normalized . ' (' . $row['cellsite_type'] . ')'
+        : $cellsite_type_normalized;
+      $chartSeries['Cellsite types'][$chartLabel] = $row['count'];
+      $chartFilters['Cellsite types'][$chartLabel] = ['cellsite_type' => $row['cellsite_type']];
+    }
 
     if (isset($_GET['percents_view'])) {
       $url = '<a href="' . $current_url . '&cellsite_type='.$row["cellsite_type"].'">'. getPercent($row["count"]).'</a>';

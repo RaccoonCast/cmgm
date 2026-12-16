@@ -6,28 +6,15 @@ include '../functions.php'; ?>
     <head>
     <link rel="canonical" href="https://cmgm.us/fun">
     <?php
-    // Add limit if necessary
-    if (!isset($_GET['q'])) {
-        if (!isset($_GET['limit'])) {
-            // add limit to header via script
-            ?>
-            <script>
-                // const params = new URLSearchParams(window.location.search);
-                const url = new URL(window.location);
-                url.searchParams.set('limit', '15');
-                window.history.replaceState({}, '', url);
-            </script>
-            <?php $limit = 15;
-        } else {$limit = $_GET['limit'];}
-    }
+    $statParams = $_GET;
+    $statParams['limit'] = filter_var($_GET['limit'] ?? null, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]) ?: 15;
 
     // Include common functions
     $titleOverride = 'true';
     include '../includes/functions/headhtml.php';
     echo '<script src="includes/functions/hideme.js"></script>';
-
-    // Get current URL
-    $current_url = $_SERVER['REQUEST_URI'];
 
     // Include DB filter
     include '../database/includes/DB-filter-get.php';
@@ -53,8 +40,8 @@ include '../functions.php'; ?>
     if (!isset($_GET['q'])) {
         include 'includes/counts/count_all.php';
     } else {
-        echo '<div class="statistics-wrapper">';
-        statBox(preg_replace('/[^a-zA-Z._]/', '', $_GET['q']), $db_vars, $conn, $domain_with_http);
+        echo '<div class="statistics-wrapper statistics-detail">';
+        statBox(preg_replace('/[^a-zA-Z._]/', '', $_GET['q']), $db_vars, $conn, $statParams);
         echo '</div>';
     }
 

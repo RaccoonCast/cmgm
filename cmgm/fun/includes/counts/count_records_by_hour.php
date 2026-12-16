@@ -10,6 +10,8 @@ if (!isset($json_flag)) echo "<h3>Pin times</h3>";
 while ($row = $result->fetch_assoc()) {
   $hour = str_pad($row['hour_of_day'], 2, '0', STR_PAD_LEFT);
   $formatted_hour = date("g A", strtotime("$hour:00:00"));
+  if (isset($chartSeries)) $chartSeries['Creation hours'][$formatted_hour] = $row["value_occurrence"];
+  if (isset($chartSeries)) $chartFilters['Creation hours'][$formatted_hour] = ["time" => $hour];
 
   $plural_namething = ($row["value_occurrence"] > 1) ? " records" : " record";
 

@@ -1,6 +1,12 @@
 <?php
 if (isset($_POST['latitude'])) include "DB-filter-post.php";
+if (!empty($allowWrappedLike)) require_once __DIR__ . '/wrapped-like-filter.php';
 foreach($_GET as $key => $value){
+  if (!empty($allowWrappedLike) && ($likeCondition = wrappedLikeCondition($conn, $key, $value)) !== null) {
+    $db_vars = $likeCondition . ($db_vars ?? '');
+    @$url_suffix .= '&' . rawurlencode($key) . '=' . rawurlencode($value);
+    continue;
+  }
 
   // Filter for basic sql injection
   $key = mysqli_real_escape_string($conn, $key);

@@ -1,6 +1,7 @@
     <?php
     $allowGuests = true;
     include "../functions.php";
+    require_once __DIR__ . '/../includes/functions/mapControlIcons.php';
 
     ?>
     <!DOCTYPE html>
@@ -14,6 +15,8 @@
         <title>Poly Map</title>
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
         <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+        <link rel="stylesheet" href="/styles/mapControlSpinner.css">
+        <script src="/js/mapControlSpinner.js"></script>
     </head>
 
     <body>
@@ -32,7 +35,7 @@
 
 
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-        <script src="js/poly-map.js"></script>
+        <script src="js/cm-filter-chips.js"></script>
         <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
         <script>
             // Hamburger Menu toggler
@@ -65,6 +68,8 @@
             const enb_allow_list = document.getElementById('enb_allow_list');
             const enb_block_list = document.getElementById('enb_block_list');
             const score = document.getElementById('score');
+            const bulkPurgeViewButton = document.getElementById('bulkPurgeViewButton');
+            const exportViewButton = document.getElementById('exportViewButton');
             const reach = document.getElementById('reach');
             const cells_quantity = document.getElementById('cells_quantity');
             const view_mode = document.getElementById('view_mode');
@@ -73,6 +78,7 @@
             const tacs_allow_list = document.getElementById('tacs_allow_list');
             const tacs_block_list = document.getElementById('tacs_block_list');
             let currentRequestId = 0; // Track the latest request
+            let activePolyRequestController = null;
 
             const labelMap = {
                 0: "Never",
@@ -193,6 +199,7 @@
 
             // Initialize fields from URL (Bootstrapping custom values)
             const urlParams = new URLSearchParams(window.location.search);
+            const isMiniPolyMap = urlParams.has('mini');
             const polyMapFilterStorageKey = 'cmgm-poly-map-filter-state-v1';
             const polyFilterControls = {
                 plmn,
@@ -215,50 +222,48 @@
                 cm_includes,
                 cm_excludes
             };
-            const polyFilterParameterNames = [
-                ...Object.keys(polyFilterControls),
-                'dont_unload', 'hide_cells', 'random_color'
-            ];
-
-            function readStoredPolyFilters() {
-                try {
-                    const stored = JSON.parse(sessionStorage.getItem(polyMapFilterStorageKey) || '{}');
-                    return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
-                } catch (_error) {
-                    return {};
-                }
-            }
-
+            const polyFilterDefaults = {
+                plmn: '',
+                rat: '',
+                limit: '450',
+                view_mode: <?= json_encode($poly_map_default_viewmode) ?>,
+                label_settings: '3',
+                icon_size: '10',
+                oldest_date: '',
+                newest_date: '',
+                cells_allow_list: '',
+                cells_block_list: '',
+                enb_allow_list: '',
+                enb_block_list: '',
+                tacs_allow_list: '',
+                tacs_block_list: '',
+                score: '',
+                reach: '',
+                cells_quantity: '',
+                cm_includes: '',
+                cm_excludes: ''
+            };
+            const polyCheckboxDefaults = {
+                dont_unload: <?= $poly_map_default_unload === 'true' ? 'true' : 'false' ?>,
+                hide_cells: false,
+                random_color: false
+            };
+            const commaListControls = new Set([
+                plmn, cells_allow_list, cells_block_list, tacs_allow_list, tacs_block_list,
+                enb_allow_list, enb_block_list, cm_includes, cm_excludes
+            ]);
+            const normalizeCommaList = value => value.trim().replace(/\s*,\s*/g, ',');
             function persistPolyFilterState() {
+                if (isMiniPolyMap) return;
+
                 const stored = {};
-                for (const [parameter, control] of Object.entries(polyFilterControls)) {
-                    stored[parameter] = control?.value ?? '';
+                for (const parameter of [...Object.keys(polyFilterControls), ...Object.keys(polyCheckboxDefaults)]) {
+                    if (urlParams.has(parameter)) stored[parameter] = urlParams.get(parameter);
                 }
-                stored.dont_unload = unload.checked ? 'true' : 'false';
-                stored.hide_cells = hide_cells.checked ? 'true' : 'false';
-                stored.random_color = random_color.checked ? 'true' : 'false';
                 try { sessionStorage.setItem(polyMapFilterStorageKey, JSON.stringify(stored)); } catch (_error) {}
             }
 
-            function restorePolyFilterState() {
-                const stored = readStoredPolyFilters();
-                for (const [parameter, control] of Object.entries(polyFilterControls)) {
-                    if (!control || urlParams.has(parameter) || !Object.hasOwn(stored, parameter)) continue;
-                    const value = String(stored[parameter] ?? '');
-                    if (control instanceof HTMLSelectElement) addCustomOption(control, value);
-                    else control.value = value;
-                }
-
-                if (!urlParams.has('dont_unload') && Object.hasOwn(stored, 'dont_unload')) {
-                    unload.checked = stored.dont_unload === 'true';
-                }
-                if (!urlParams.has('hide_cells') && Object.hasOwn(stored, 'hide_cells')) {
-                    hide_cells.checked = stored.hide_cells === 'true';
-                }
-                if (!urlParams.has('random_color') && Object.hasOwn(stored, 'random_color')) {
-                    random_color.checked = stored.random_color === 'true';
-                }
-
+            function initializePolyFilterUI() {
                 const included = new Set(String(cm_includes.value || '').split(',').filter(Boolean));
                 const excluded = new Set(String(cm_excludes.value || '').split(',').filter(Boolean));
                 document.querySelectorAll('#chipContainer .chip-btn').forEach(chip => {
@@ -294,7 +299,8 @@
 
                     // 1. Handle Custom Option Prompts
                     if (customPrompts[el.id] && (el.value === "_custom_" || el.value === "custom")) {
-                        const custom = prompt(customPrompts[el.id]);
+                        const input = prompt(customPrompts[el.id]);
+                        const custom = input && (commaListControls.has(el) ? normalizeCommaList(input) : input);
                         if (custom) {
                             addCustomOption(el, custom);
                         } else {
@@ -302,6 +308,7 @@
                             return;
                         }
                     }
+                    if (commaListControls.has(el) && el !== plmn) el.value = normalizeCommaList(el.value);
 
                     // 2. Handle Label UI updates
                     if (labelPrefixes[el.id]) {
@@ -317,9 +324,14 @@
                                 marker.setRadius(newSize);
                             }
                         });
+                        clickedEnbRing.setRadius(newSize + 4);
                     }
 
                     // 4. Reset Map if a data-critical field changed
+                    if (el === view_mode) {
+                        clickedEnbRing.remove();
+                        lastClickedEnb = null;
+                    }
                     if (resetTriggers.includes(el)) {
                         clearAllMarkers();
                     }
@@ -350,6 +362,10 @@
             let pointMap = {};    // For L.CircleMarker (pins) and L.Marker (labels)
             let polygonMap = {};  // For L.Polygon (cell areas)
             let explodedMap = {}; // For exploded eNB temporary layer groups
+            let lastClickedEnb = null;
+            const clickedEnbRing = L.circleMarker([0, 0], {
+                weight: 2.1, fill: false, interactive: false
+            });
             const mapLayerGroup = L.layerGroup().addTo(map);
 
             function sortPointsClockwise(points) {
@@ -372,10 +388,13 @@
                 // 1. Create Overlay background
                 const overlay = document.createElement('div');
                 overlay.id = 'purge-modal-overlay';
+                overlay.className = 'poly-modal-overlay';
 
                 // 2. Create Modal Box
                 const modal = document.createElement('div');
                 modal.id = 'purge-modal'; // Added ID for external CSS
+                modal.className = 'poly-modal';
+                modal.tabIndex = -1;
 
                 const cells = (tower.cells || tower.cells === 0) ? tower.cells.toString().split(' ').map(c => c.trim()) : [];
 
@@ -428,8 +447,20 @@
                 overlay.addEventListener('click', closeModal); 
 
                 // Delete logic
-                document.getElementById('confirmPurgeBtn').addEventListener('click', async () => {
+                const btn = modal.querySelector('#confirmPurgeBtn');
+                modal.addEventListener('keydown', event => {
+                    if (event.key !== 'Enter' || event.isComposing) return;
+                    const focusedButton = event.target.closest('button');
+                    if (focusedButton && focusedButton !== btn) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (!event.repeat && !btn.disabled) btn.click();
+                });
+                modal.focus({ preventScroll: true });
+
+                btn.addEventListener('click', async () => {
                     const selectedCells = Array.from(modal.querySelectorAll('.cell-checkbox:checked')).map(cb => cb.value);
+                    if (btn.disabled || !selectedCells.length) return;
                     const isPermanent = document.getElementById('permDeleteCheckbox').checked;
 
                     const params = new URLSearchParams({
@@ -440,12 +471,12 @@
                         permanentlyDelete: isPermanent ? 'true' : 'false'
                     });
 
-                    const btn = document.getElementById('confirmPurgeBtn');
                     btn.disabled = true;
                     btn.innerText = "Deleting...";
 
 
                     try {
+                        if (tower._forceUpdatePromise) await tower._forceUpdatePromise;
                         const response = await fetch('/api/poly/purgeApi.php?' + params.toString());
 
                         if (response.ok) {
@@ -464,6 +495,385 @@
                     }
                 });
             }
+
+            function scoreAllowsBulkPurge(value = score.value) {
+                const match = String(value).trim().match(/^([12])\s*-\s*(\d+)$/);
+                if (!match) return false;
+
+                const minimum = Number(match[1]);
+                const maximum = Number(match[2]);
+                return minimum <= maximum && maximum <= 50;
+            }
+
+            function bulkPurgeViewEnabled() {
+                return urlParams.get('show_purge_view') === '1' || scoreAllowsBulkPurge();
+            }
+
+            function syncBulkPurgeButtonVisibility() {
+                const showPurge = bulkPurgeViewEnabled();
+                if (bulkPurgeViewButton) bulkPurgeViewButton.hidden = !showPurge;
+                if (exportViewButton) exportViewButton.hidden = showPurge;
+            }
+
+            function collectVisibleExportRows() {
+                const bounds = map.getBounds();
+                const rows = new Map();
+                const isCellView = view_mode.value === 'cells';
+
+                Object.values(pointMap).forEach(layer => {
+                    const tower = layer?._tower;
+                    if (!tower || typeof layer.getLatLng !== 'function') return;
+
+                    const location = layer.getLatLng();
+                    if (!bounds.contains(location)) return;
+
+                    const key = isCellView
+                        ? `${layer._key || ''}-${tower.cell_id ?? tower.cells ?? ''}`
+                        : `${tower.plmn}-${tower.rat}-${tower.enb}`;
+                    if (!rows.has(key)) rows.set(key, { ...tower });
+                });
+
+                return Array.from(rows.values()).sort((a, b) =>
+                    Number(a.plmn) - Number(b.plmn)
+                    || String(a.rat).localeCompare(String(b.rat))
+                    || Number(a.enb) - Number(b.enb)
+                    || Number(a.cells ?? 0) - Number(b.cells ?? 0)
+                );
+            }
+
+            function csvField(value) {
+                const text = String(value ?? '');
+                return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+            }
+
+            function exportVisibleView() {
+                if (!exportViewButton) return;
+
+                const rows = collectVisibleExportRows();
+                if (rows.length === 0) {
+                    alert('No loaded towers are currently inside the viewport.');
+                    return;
+                }
+
+                const header = [
+                    'PLMN', 'RAT', 'ID', 'TAC', 'Latitude', 'Longitude',
+                    'Cells', 'First Seen Date', 'Poly Link', 'DAS Link'
+                ];
+                const csvRows = [header];
+
+                rows.forEach(tower => {
+                    const towerPlmn = String(tower.plmn ?? '');
+                    const polyLink = new URL('/poly/', window.location.origin);
+                    polyLink.search = new URLSearchParams({
+                        plmn: towerPlmn,
+                        zoom: '17',
+                        rat: String(tower.rat ?? ''),
+                        eNB: String(tower.enb ?? ''),
+                        tac: String(tower.tac ?? 0),
+                        cellListDepri: '-'
+                    });
+
+                    const dasLink = new URL('https://api.cellmapper.net/v6/overrideData');
+                    dasLink.search = new URLSearchParams({
+                        MCC: towerPlmn.slice(0, 3),
+                        MNC: towerPlmn.slice(3),
+                        Region: String(tower.tac ?? 0),
+                        RAT: String(tower.rat ?? ''),
+                        Site: String(tower.enb ?? ''),
+                        CellID: 'null',
+                        Latitude: 'null',
+                        Longitude: 'null',
+                        action: 'setAttribute',
+                        attribute: 'TOWER_TYPE',
+                        attribute_value: 'DAS'
+                    });
+
+                    csvRows.push([
+                        towerPlmn,
+                        tower.rat,
+                        tower.enb,
+                        tower.tac ?? 0,
+                        tower.latitude,
+                        tower.longitude,
+                        String(tower.cells ?? '').trim(),
+                        view_mode.value === 'cells' ? tower.date_of_info : tower.oldest_date,
+                        polyLink.href,
+                        dasLink.href
+                    ]);
+                });
+
+                const csv = csvRows.map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n';
+                const objectUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                const download = document.createElement('a');
+                download.href = objectUrl;
+                download.download = 'poly-map-view.csv';
+                document.body.appendChild(download);
+                download.click();
+                download.remove();
+                setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+            }
+
+            function collectVisiblePurgeTowers(limit = 25) {
+                const bounds = map.getBounds();
+                const center = map.getCenter();
+                const visibleTowers = new Map();
+
+                Object.values(pointMap).forEach(layer => {
+                    const tower = layer?._tower;
+                    if (!tower || typeof layer.getLatLng !== 'function') return;
+
+                    const location = layer.getLatLng();
+                    if (!bounds.contains(location)) return;
+
+                    const key = `${tower.plmn}-${tower.rat}-${tower.enb}`;
+                    let entry = visibleTowers.get(key);
+                    if (!entry) {
+                        entry = {
+                            tower: { ...tower },
+                            cells: new Set(),
+                            distance: Math.pow(location.lat - center.lat, 2) + Math.pow(location.lng - center.lng, 2)
+                        };
+                        visibleTowers.set(key, entry);
+                    }
+
+                    const cells = String(tower.cells ?? '').match(/\d+/g) || [];
+                    cells.forEach(cell => entry.cells.add(cell));
+                });
+
+                return Array.from(visibleTowers.values())
+                    .filter(entry => entry.cells.size > 0)
+                    .sort((a, b) => a.distance - b.distance)
+                    .slice(0, limit)
+                    .map(entry => ({
+                        ...entry.tower,
+                        cells: Array.from(entry.cells).join(',')
+                    }));
+            }
+
+            async function bulkPurgeVisibleTowers() {
+                if (!bulkPurgeViewButton || !bulkPurgeViewEnabled()) return;
+
+                const towers = collectVisiblePurgeTowers(25);
+                if (towers.length === 0) {
+                    alert('No towers with cell data are currently visible.');
+                    return;
+                }
+
+                const confirmed = confirm(
+                    `Non-permanently purge every cell from ${towers.length} visible tower${towers.length === 1 ? '' : 's'}?`
+                );
+                if (!confirmed) return;
+
+                bulkPurgeViewButton.disabled = true;
+                const originalText = bulkPurgeViewButton.textContent;
+                let nextIndex = 0;
+                let completed = 0;
+                const failures = [];
+
+                const purgeNext = async () => {
+                    while (nextIndex < towers.length) {
+                        const tower = towers[nextIndex++];
+                        const params = new URLSearchParams({
+                            cells: tower.cells,
+                            enb: tower.enb,
+                            rat: tower.rat,
+                            plmn: tower.plmn,
+                            permanentlyDelete: 'false'
+                        });
+
+                        try {
+                            const response = await fetch('/api/poly/purgeApi.php?' + params.toString());
+                            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                            clearAllMarkers(tower);
+                        } catch (error) {
+                            console.error(`Failed to purge ${tower.plmn}-${tower.rat}-${tower.enb}:`, error);
+                            failures.push(`${tower.rat === 'NR' ? 'gNB' : 'eNB'} ${tower.enb}`);
+                        } finally {
+                            completed++;
+                            bulkPurgeViewButton.textContent = `Purging ${completed}/${towers.length}`;
+                        }
+                    }
+                };
+
+                try {
+                    const workerCount = Math.min(3, towers.length);
+                    await Promise.all(Array.from({ length: workerCount }, purgeNext));
+                    if (failures.length > 0) {
+                        alert(`Purged ${towers.length - failures.length} of ${towers.length} towers. Failed: ${failures.join(', ')}`);
+                    }
+                    await updateData(true);
+                } finally {
+                    bulkPurgeViewButton.disabled = false;
+                    bulkPurgeViewButton.textContent = originalText;
+                    syncBulkPurgeButtonVisibility();
+                }
+            }
+
+            if (bulkPurgeViewButton) {
+                bulkPurgeViewButton.addEventListener('click', bulkPurgeVisibleTowers);
+                score.addEventListener('input', syncBulkPurgeButtonVisibility);
+            }
+            if (exportViewButton) exportViewButton.addEventListener('click', exportVisibleView);
+
+            const towerTypeOptions = ['MACRO', 'MICRO', 'DECOMMISSIONED', 'DAS', 'PICO', 'COW'];
+
+            function towerTypeMatchesCmFilters(type) {
+                if (view_mode.value !== 'cm') return true;
+                // Match the API's tower-type filters and leave location filters alone.
+                const filterableTypes = towerTypeOptions.filter(option => option !== 'MACRO');
+                const includes = cm_includes.value.split(',').filter(option => filterableTypes.includes(option));
+                const excludes = cm_excludes.value.split(',').filter(option => filterableTypes.includes(option));
+                return (!includes.length || includes.includes(type)) && !excludes.includes(type);
+            }
+
+            function buildCellMapperTowerTypeUrl(tower, towerType) {
+                const plmn = String(tower.plmn ?? '');
+                const url = new URL('https://api.cellmapper.net/v6/overrideData');
+                url.search = new URLSearchParams({
+                    MCC: plmn.slice(0, 3),
+                    MNC: plmn.slice(3),
+                    Region: String(tower.tac ?? ''),
+                    RAT: String(tower.rat ?? '').toUpperCase(),
+                    Site: String(tower.enb ?? ''),
+                    CellID: 'null',
+                    Latitude: 'null',
+                    Longitude: 'null',
+                    action: 'setAttribute',
+                    attribute: 'TOWER_TYPE',
+                    attribute_value: towerType
+                }).toString();
+                return url.href;
+            }
+
+            function openTowerTypeModal(tower) {
+                document.getElementById('tower-type-modal-overlay')?.remove();
+
+                const storedType = String(tower.cm_tower_type || '').toUpperCase();
+                const assumedType = storedType === 'UNMAPPED' ? 'MACRO' : storedType;
+                const currentType = towerTypeOptions.includes(assumedType)
+                    ? assumedType
+                    : '';
+                const isNr = String(tower.rat).toUpperCase() === 'NR';
+                const overlay = document.createElement('div');
+                overlay.id = 'tower-type-modal-overlay';
+                overlay.className = 'poly-modal-overlay';
+                const modal = document.createElement('div');
+                modal.id = 'tower-type-modal';
+                modal.className = 'poly-modal';
+                modal.innerHTML = `
+                    <p>Change tower type for <strong id="towerTypeSite"></strong></p>
+                    <p class="tower-type-current">Current tower type: <strong id="currentTowerType"></strong></p>
+                    <div class="tower-type-option-grid">
+                        ${towerTypeOptions.map(type => {
+                            const disabled = isNr && type === 'DAS';
+                            const isCurrent = type === currentType;
+                            return `
+                                <label class="tower-type-option${isCurrent ? ' is-current' : ''}${disabled ? ' is-disabled' : ''}">
+                                    <input type="radio" name="towerType" value="${type}"${isCurrent ? ' checked' : ''}${disabled ? ' disabled' : ''}>
+                                    <span>${type}</span>
+                                    ${isCurrent ? '<small>Current</small>' : ''}
+                                </label>`;
+                        }).join('')}
+                    </div>
+                    <p class="tower-type-help">The selected link opens CellMapper and then updates CMGM locally.</p>
+                    <div id="towerTypeStatus" class="tower-type-status" role="status"></div>
+                    <hr>
+                    <div class="modal-actions">
+                        <button id="cancelTowerTypeBtn" class="floatright poly-btn">Cancel</button>
+                        <a id="towerTypeCellMapperLink" class="floatright poly-btn colorized" target="_blank" rel="noopener" aria-disabled="true">Open CellMapper</a>
+                    </div>
+                `;
+
+                modal.querySelector('#towerTypeSite').textContent = `${tower.rat === 'NR' ? 'gNB' : 'eNB'} ${tower.enb}`;
+                modal.querySelector('#currentTowerType').textContent = storedType === 'UNMAPPED'
+                    ? 'MACRO (stored as UNMAPPED)'
+                    : currentType || 'Not set';
+                overlay.appendChild(modal);
+                document.body.appendChild(overlay);
+
+                const link = modal.querySelector('#towerTypeCellMapperLink');
+                const status = modal.querySelector('#towerTypeStatus');
+                const closeModal = () => overlay.remove();
+                const updateLink = () => {
+                    const selected = modal.querySelector('input[name="towerType"]:checked:not(:disabled)');
+                    if (!selected) {
+                        link.removeAttribute('href');
+                        link.setAttribute('aria-disabled', 'true');
+                        link.textContent = 'Select a tower type';
+                        return;
+                    }
+                    link.href = buildCellMapperTowerTypeUrl(tower, selected.value);
+                    link.setAttribute('aria-disabled', 'false');
+                    link.textContent = `Submit`;
+                };
+
+                modal.addEventListener('click', event => event.stopPropagation());
+                overlay.addEventListener('click', closeModal);
+                modal.querySelector('#cancelTowerTypeBtn').addEventListener('click', closeModal);
+                modal.querySelectorAll('input[name="towerType"]').forEach(input => input.addEventListener('change', updateLink));
+                updateLink();
+
+                let towerTypeUpdateStarted = false;
+                const activateTowerTypeLink = async event => {
+                    if (event.type === 'auxclick' && event.button !== 1) return;
+                    if (link.getAttribute('aria-disabled') === 'true') {
+                        event.preventDefault();
+                        return;
+                    }
+                    if (towerTypeUpdateStarted) return;
+                    towerTypeUpdateStarted = true;
+
+                    const selectedType = modal.querySelector('input[name="towerType"]:checked').value;
+                    const closedByMiddleClick = event.type === 'auxclick';
+                    link.setAttribute('aria-disabled', 'true');
+                    link.textContent = 'Updating CMGM…';
+                    status.textContent = 'CellMapper opened. Waiting to update the local tower type…';
+                    if (closedByMiddleClick) closeModal();
+
+                    try {
+                        if (tower._forceUpdatePromise) await tower._forceUpdatePromise;
+                        const body = new URLSearchParams({
+                            plmn: tower.plmn,
+                            rat: tower.rat,
+                            enb: tower.enb,
+                            tower_type: selectedType
+                        });
+                        const response = await fetch('/api/poly/setTowerType.php', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: body.toString()
+                        });
+                        const payload = await response.json().catch(() => ({}));
+                        if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+
+                        tower.cm_tower_type = selectedType;
+                        const markerId = `${tower.plmn}-${tower.rat}-${tower.enb}`;
+                        if (pointMap[markerId]?._tower) pointMap[markerId]._tower.cm_tower_type = selectedType;
+                        if (explodedMap[markerId]?.tower) explodedMap[markerId].tower.cm_tower_type = selectedType;
+                        if (!towerTypeMatchesCmFilters(selectedType)) clearAllMarkers(tower);
+                        status.textContent = `CMGM tower type updated to ${selectedType}.`;
+                        link.textContent = 'Updated';
+                        updateData();
+                        setTimeout(closeModal, 900);
+                    } catch (error) {
+                        console.error('Tower type update failed:', error);
+                        if (closedByMiddleClick) {
+                            alert(`CMGM update failed: ${error.message}`);
+                        } else {
+                            towerTypeUpdateStarted = false;
+                            status.textContent = `CMGM update failed: ${error.message}`;
+                            link.setAttribute('aria-disabled', 'false');
+                            link.textContent = `Retry ${selectedType} in CellMapper`;
+                        }
+                    }
+                };
+                link.addEventListener('click', activateTowerTypeLink);
+                link.addEventListener('auxclick', activateTowerTypeLink);
+            }
+
             async function triggerForceUpdate(tower) {
                 const params = new URLSearchParams({
                     enb: tower.enb,
@@ -487,11 +897,36 @@
             }           
 
             // --- Explode / Un-explode Logic ---
+            function syncExplodedLabelVisibility() {
+                const labelLevel = parseInt(label_settings.value, 10);
+                const currentZoom = map.getZoom();
+                const shouldShow = (currentZoom >= 17 && labelLevel >= 1) ||
+                                   (currentZoom >= 14 && labelLevel >= 2) ||
+                                   (currentZoom >= 12 && labelLevel >= 3) ||
+                                   (currentZoom >= 11 && labelLevel >= 4) ||
+                                   (currentZoom >= 8  && labelLevel >= 5) ||
+                                   labelLevel === 6;
+
+                Object.values(explodedMap).forEach(item => {
+                    if (!item.group || !Array.isArray(item.labels)) return;
+
+                    item.labels.forEach(labelMarker => {
+                        if (shouldShow && !item.group.hasLayer(labelMarker)) {
+                            item.group.addLayer(labelMarker);
+                        } else if (!shouldShow && item.group.hasLayer(labelMarker)) {
+                            item.group.removeLayer(labelMarker);
+                        }
+                    });
+                });
+            }
+
             async function explodeEnb(tower) {
                 const markerId = `${tower.plmn}-${tower.rat}-${tower.enb}`;
+                highlightClickedEnb(tower);
                 
                 if (explodedMap[markerId]) return;
-                explodedMap[markerId] = { loading: true };
+                const pendingExplosion = { loading: true };
+                explodedMap[markerId] = pendingExplosion;
 
                 if (pointMap[markerId] && mapLayerGroup.hasLayer(pointMap[markerId])) {
                     mapLayerGroup.removeLayer(pointMap[markerId]);
@@ -501,6 +936,7 @@
                 try {
                     const res = await fetch(apiUrl);
                     const data = await res.json();
+                    if (explodedMap[markerId] !== pendingExplosion) return;
 
                     if (!data || data.error || !Array.isArray(data) || data.length === 0) {
                         if (data && data.error) alert(data.error);
@@ -543,18 +979,21 @@
                         });
                     }
 
-                    // Draw individual cell labels
+                    // Build individual cell labels. Their presence on the map is
+                    // controlled by the same label-visibility setting as Cell mode.
+                    const explodedLabels = [];
                     points.forEach(pt => {
                         const labelMarker = L.marker(pt.coords, {
                             icon: L.divIcon({ className: 'tower-label', html: `${pt.enb}-${pt.sectorId}`, icon_size: [0, 0] }),
                             interactive: true
-                        }).addTo(explodeGroup);
+                        });
 
                         // Handler for opening the custom context menu for this specific sector
                         const handleSectorMenu = (e) => {
                             L.DomEvent.stopPropagation(e);
                             if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
-                            createMenu(e, { ...pt.rawTower, plmn: pt.plmn });
+                            const parentTower = pointMap[markerId]?._tower ?? tower;
+                            createMenu(e, { ...pt.rawTower, plmn: pt.plmn, cm_tower_type: parentTower.cm_tower_type });
                         };
 
                         // Both Left Click and Right Click open the sector menu
@@ -564,14 +1003,19 @@
                         labelMarker.on('mousedown', (e) => {
                             if (e.originalEvent.button === 1) handleUnexplode(e);
                         });
+
+                        explodedLabels.push(labelMarker);
                     });
 
                     explodedMap[markerId] = {
                         group: explodeGroup,
-                        tower: tower
+                        tower: tower,
+                        labels: explodedLabels
                     };
+                    syncExplodedLabelVisibility();
 
                 } catch (err) {
+                    if (explodedMap[markerId] !== pendingExplosion) return;
                     console.error("Failed to explode eNB:", err);
                     delete explodedMap[markerId];
                     if (pointMap[markerId]) mapLayerGroup.addLayer(pointMap[markerId]);
@@ -596,6 +1040,22 @@
                 }
             }
             
+            function showClickedEnbRing(marker) {
+                if (view_mode.value !== 'cm') return;
+                if (!marker || marker._key !== lastClickedEnb || !map.hasLayer(marker)) return;
+                clickedEnbRing.setStyle({ color: marker.options.fillColor });
+                clickedEnbRing.setLatLng(marker.getLatLng()).setRadius(marker.getRadius() + 4).addTo(map);
+            }
+
+            function highlightClickedEnb(tower) {
+                if (view_mode.value !== 'cm') return;
+                const key = `${tower.plmn}-${tower.rat}-${tower.enb}`;
+                if (key === lastClickedEnb) return;
+                clickedEnbRing.remove();
+                lastClickedEnb = key;
+                showClickedEnbRing(pointMap[key]);
+            }
+
             function syncTooltipClasses(marker, isTargetEnb, containerElement = null) {
                 const isCmLoc = marker.location_type >= 30 && marker.location_type < 40;
                 const isCmgmLoc = marker.location_type >= 40 && marker.location_type < 50;
@@ -662,9 +1122,26 @@
                 if (center.lat != null) urlParams.set('latitude', center.lat.toFixed(6));
                 if (center.lng != null) urlParams.set('longitude', center.lng.toFixed(6));
                 if (map.getZoom() != null) urlParams.set('zoom', map.getZoom());
-                persistPolyFilterState();
-                polyFilterParameterNames.forEach(parameter => urlParams.delete(parameter));
 
+                for (const [parameter, control] of Object.entries(polyFilterControls)) {
+                    const value = String(control?.value ?? '').trim();
+                    const defaultValue = String(polyFilterDefaults[parameter] ?? '');
+                    if (value === defaultValue) urlParams.delete(parameter);
+                    else urlParams.set(parameter, value);
+                }
+
+                const checkboxFilters = {
+                    dont_unload: unload,
+                    hide_cells,
+                    random_color
+                };
+                for (const [parameter, control] of Object.entries(checkboxFilters)) {
+                    const checked = Boolean(control.checked);
+                    if (checked === polyCheckboxDefaults[parameter]) urlParams.delete(parameter);
+                    else urlParams.set(parameter, checked ? 'true' : 'false');
+                }
+
+                persistPolyFilterState();
                 window.history.replaceState(
                     {},
                     '',
@@ -676,7 +1153,7 @@
                 const miniParam = urlParams.get('mini');
                 if (!miniParam || miniParam === "") return [];
 
-                return miniParam.split(',').map(id => {
+                return normalizeCommaList(miniParam).split(',').map(id => {
                     const prefix = id.charAt(0).toUpperCase();
                     const enbId = id.slice(1);
 
@@ -693,6 +1170,8 @@
                 const bounds = map.getBounds();
                 const currentZoom = map.getZoom();
                 const labelLevel = parseInt(label_settings.value);
+
+                syncExplodedLabelVisibility();
 
                 // Grab target eNB(s) (if present)
                 const targetEnbs = getTargetEnbs();
@@ -793,7 +1272,7 @@
                 });
             }
             
-            async function fetchData(bounds, requestId) {
+            async function fetchData(bounds, requestId, signal) {
                 let apiUrl = `https://cmgm.us/api/poly/getPolyEnbs.php?` +
                     `boundsNELatitude=${bounds.neLat}` +
                     `&boundsNELongitude=${bounds.neLng}` +
@@ -820,8 +1299,11 @@
                 
                 if (urlParams.has('mini') && !hasAutoPannedForMini) apiUrl += '&mini';
                 try {
-                    const res = await fetch(apiUrl);
+                    const res = await fetch(apiUrl, { signal });
+                    if (signal.aborted || requestId !== currentRequestId) return null;
+
                     const data = await res.json();
+                    if (signal.aborted || requestId !== currentRequestId) return null;
 
                     // Check if the API returned an error object
                     if (data && data.error) {
@@ -829,11 +1311,9 @@
                         return null;
                     }
 
-                    // VALIDATION: If a newer request has started, ignore this "old" data
-                    if (requestId !== currentRequestId) return null;
-
                     return data;
                 } catch (e) {
+                    if (e.name === 'AbortError') return null;
                     // This catches network failures or non-JSON responses
                     console.error("Fetch failed or returned invalid JSON:", e);
                     return null;
@@ -951,10 +1431,35 @@
                 }
             }
 
+            const polyMapReturnSpinner = createMapControlSpinner();
+
             async function updateData(shouldFetch = true) {
+                if (!shouldFetch) return updateDataInternal(false);
+
+                clearTimeout(debounceTimer);
+                debounceTimer = null;
+                polyMapReturnSpinner.setScheduled(false);
+
+                if (activePolyRequestController) activePolyRequestController.abort();
+                const requestController = new AbortController();
+                activePolyRequestController = requestController;
+                const requestId = ++currentRequestId;
+
+                const finishSpinner = polyMapReturnSpinner.begin();
+
+                try {
+                    return await updateDataInternal(true, requestId, requestController.signal);
+                } finally {
+                    if (activePolyRequestController === requestController) {
+                        activePolyRequestController = null;
+                    }
+                    finishSpinner();
+                }
+            }
+
+            async function updateDataInternal(shouldFetch = true, requestId = currentRequestId, signal = null) {
                 updateUrl();
                 const bounds = map.getBounds();
-                const requestId = ++currentRequestId;
                 const isCellView = view_mode.value === 'cells';
 
                 if (isCellView) {
@@ -972,7 +1477,7 @@
                             neLng: clampLng(bounds.getNorthEast().lng),
                             swLat: bounds.getSouthWest().lat,
                             swLng: clampLng(bounds.getSouthWest().lng),
-                        }, requestId);
+                        }, requestId, signal);
 
                         if (!data) return;
 
@@ -1006,6 +1511,11 @@
 
                                 marker.location_type = tower.location_type;
                                 marker._key = markerId;
+                                marker._tower = tower;
+                                marker.on('add', () => showClickedEnbRing(marker));
+                                marker.on('remove', () => {
+                                    if (markerId === lastClickedEnb) clickedEnbRing.remove();
+                                });
 
                                 // Only add pin to map if it is NOT currently exploded
                                 if (!explodedMap[markerId]) {
@@ -1014,14 +1524,14 @@
                                 
                                 const label = `${excludedplmns.includes(String(tower.plmn)) ? '' : `${plmnNames[tower.plmn] ?? tower.plmn}<br>`}${tower.rat === 'NR' ? 'gNB' : 'eNB'} ${tower.enb}${tower.location_type % 10 === 1 ? '★' : ''}`;
                                 
-                                marker.customLabelHtml = tower.cm_status === 'unmapped'
+                                marker.customLabelHtml = tower.cm_status === 'unmapped' || tower.cm_status === 'unmappedCauseDeleted'
                                 ? `<span class="extra-italic">${label}${!hide_cells.checked && (tower.cells || tower.cells === 0) ? '<br>Cells: ' + tower.cells : ''}</span>`
                                 : `${label}${!hide_cells.checked && (tower.cells || tower.cells === 0) ? '<br>Cells: ' + tower.cells : ''}`;
                                 
                                 const handleContextMenu = (e) => {
                                     L.DomEvent.stopPropagation(e);
                                     if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
-                                    createMenu(e, { ...tower, plmn: tower.plmn });
+                                    createMenu(e, { ...marker._tower });
                                 };
 
                                 // Remove handleLeftClick and bind both click types to handleContextMenu
@@ -1063,11 +1573,13 @@
                                     if (e.originalEvent.button === 1) {
                                         L.DomEvent.stopPropagation(e); 
                                         if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
-                                        explodeEnb(tower);
+                                        explodeEnb(marker._tower);
                                     }
                                 });
 
                                 pointMap[markerId] = marker;
+                            } else {
+                                pointMap[markerId]._tower = tower;
                             }
                         });
 
@@ -1101,6 +1613,7 @@
                                     }).addTo(mapLayerGroup); 
 
                                     labelMarker._key = labelId; // Pre-assign key to avoid mutations on map pan
+                                    labelMarker._tower = pt.rawTower;
                                     
                                     // Add context-menu to it.
                                     const handleTrigger = (e) => {
@@ -1170,16 +1683,49 @@
 
             // --- Listeners ---
             let debounceTimer;
-            const slowUpdate = () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(updateData, 400); };
+            let lastMoveEndAt = null;
+            let rapidMoveCount = 0;
+            const slowUpdate = () => {
+                const now = performance.now();
+                const timeSincePreviousMove = lastMoveEndAt === null ? Infinity : now - lastMoveEndAt;
+                rapidMoveCount = timeSincePreviousMove <= 1000
+                    ? Math.min(3, rapidMoveCount + 1)
+                    : 0;
+                lastMoveEndAt = now;
+
+                clearTimeout(debounceTimer);
+                if (activePolyRequestController) activePolyRequestController.abort();
+                polyMapReturnSpinner.setScheduled(true);
+                const delay = 100 + (rapidMoveCount * 100);
+                debounceTimer = setTimeout(() => {
+                    debounceTimer = null;
+                    polyMapReturnSpinner.setScheduled(false);
+                    updateData();
+                }, delay);
+            };
 
             function silentCopy(text) {
                 const el = document.createElement('textarea'); el.value = text; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el);
             }
 
+            function hideTowerFromMap(tower) {
+                const towerId = String(tower.enb ?? '').trim();
+                if (!/^\d+$/.test(towerId)) return;
+
+                const existingEntries = String(enb_block_list.value || '')
+                    .split(/[\s,]+/)
+                    .filter(Boolean);
+
+                if (!existingEntries.includes(towerId)) {
+                    const currentValue = enb_block_list.value.trim();
+                    enb_block_list.value = currentValue ? `${currentValue},${towerId}` : towerId;
+                }
+
+                enb_block_list.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
             function createMenu(e, tower) {
-                const oldMenu = document.getElementById('active-menu'); if (oldMenu) oldMenu.remove();
-                const menu = document.createElement('div'); menu.id = 'active-menu'; menu.className = 'custom-menu';
-                menu.style.left = e.originalEvent.pageX + 'px'; menu.style.top = e.originalEvent.pageY + 'px';
+                highlightClickedEnb(tower);
                 
                 const prefix = tower.rat === 'NR' ? 'gNB' : 'eNB';
                 const items = [{ label: `Copy ${prefix} (${tower.enb})`, action: () => silentCopy(tower.enb) }];
@@ -1199,7 +1745,14 @@
                     { isDivider: true },
                     {
                         label: 'View in Poly',
-                        action: () => window.open(`https://cmgm.us/poly/?plmn_1=${tower.plmn}&rat_1=${tower.rat}&eNB_1=${tower.enb}&tac_1=${tower.tac}&cellList_1=${cell_list_commas}&cellListDepri_1=-`, '_blank')
+                        action: () => window.open(`https://cmgm.us/poly/?plmn_1=${tower.plmn}&rat_1=${tower.rat}&eNB_1=${tower.enb}&tac_1=${tower.tac}&cellList_1=${cell_list_commas}&cellListDepri_1=-`, '_blank', 'noopener')
+                    }
+                );
+
+                items.push(
+                    {
+                        label: 'View in Surro Desktop',
+                        action: () => window.open(`surro://site?id=${tower.enb}&tac=${tower.tac}&plmn=${tower.plmn}&rat=${tower.rat}&lat=${tower.latitude}&lng=${tower.longitude}&mode=coverage`, '_blank')
                     }
                 );
 
@@ -1260,12 +1813,29 @@
                         );
                         }
                     }
+                    items.push({ label: 'Hide', action: () => hideTowerFromMap(tower) });
+
                     if ((tower.cells || tower.cells === 0)) {
+                        if (view_mode.value === 'cm') {
+                            items.push({ label: 'Change tower type', action: () => openTowerTypeModal(tower) });
+                        }
                         items.push(
                             { label: `Delete`, action: () => openPurgeModal(tower) }
                         );
+                    } else if (view_mode.value === 'cm') {
+                        items.push({ label: 'Change tower type', action: () => openTowerTypeModal(tower) });
                     }
                 }
+
+                showContextMenu(e, items);
+                tower._forceUpdatePromise = triggerForceUpdate(tower);
+            }
+
+            function showContextMenu(e, items) {
+                document.getElementById('active-menu')?.remove();
+                const menu = document.createElement('div');
+                menu.id = 'active-menu';
+                menu.className = 'custom-menu';
 
                 items.forEach(opt => {
                     if (opt.isDivider) {
@@ -1294,7 +1864,6 @@
                 document.body.appendChild(menu);
                 
                 // Get right click menu to fit within window bounds.
-                document.body.appendChild(menu);
     
                 // Get the dimensions of the menu and the window
                 const menuWidth = menu.offsetWidth;
@@ -1329,11 +1898,10 @@
                     };
                 }, 50);
 
-                // Call update tower.
-                triggerForceUpdate(tower);
             }
 
-            restorePolyFilterState();
+            initializePolyFilterUI();
+            syncBulkPurgeButtonVisibility();
 
             // Add zoomend to your listeners
             map.on('moveend', slowUpdate);
@@ -1352,16 +1920,34 @@
                 }
             });
 
-            // Copy coordinates on right click
             map.on('contextmenu', function (e) {
-                // Prevent the browser's default context menu
-                if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
+                L.DomEvent.preventDefault(e.originalEvent);
+                const { lat, lng } = map.wrapLatLng(e.latlng);
+                const latitude = lat.toFixed(6);
+                const longitude = lng.toFixed(6);
+                const coords = `${latitude},${longitude}`;
+                const zoom = map.getZoom();
+                const open = url => () => window.open(url, '_blank', 'noopener');
 
-                navigator.clipboard.writeText(e.latlng.lat.toFixed(6) + ',' + e.latlng.lng.toFixed(6)).then(() => {
-                    console.log("Copied Map Coords.");
-                }).catch(err => {
-                    console.error("Copy failed.", err);
-                });
+                const cellMapperParams = new URLSearchParams({ latitude, longitude, zoom: zoom.toFixed(2) });
+                // CellMapper accepts one PLMN, so use the first included network.
+                const selectedPlmn = normalizeCommaList(plmn.value).split(',').find(value => /^\d{5,6}$/.test(value));
+                if (selectedPlmn) {
+                    cellMapperParams.set('MCC', selectedPlmn.slice(0, 3));
+                    cellMapperParams.set('MNC', selectedPlmn.slice(3));
+                }
+                if (rat.value) cellMapperParams.set('type', rat.value);
+
+                showContextMenu(e, [
+                    { label: 'AntennaSearch', action: open(`https://www.antennasearch.com/map?q=${encodeURIComponent(coords)}`) },
+                    { label: 'Copy Location', action: () => silentCopy(coords) },
+                    { label: 'CMGM Edit', action: open(`https://cmgm.us/database/Edit.php?q=${coords}&locsearch`) },
+                    { isDivider: true },
+                    { label: 'View on Street View', action: open(`https://www.google.com/maps?layer=c&cbll=${coords}`) },
+                    { label: 'View on Look Around', action: open(`https://lookmap.skzk.dev/#c=20/${latitude}/${longitude}&p=${latitude}/${longitude}&a=360/34.00`) },
+                    { label: 'View on CellMapper', action: open(`https://www.cellmapper.net/map?${cellMapperParams}#`) },
+                    { label: 'View on Surro Desktop', action: open(`surro://location?lat=${latitude}&lon=${longitude}&zoom=${Math.round(zoom)}&mode=coverage`) } // Consider adding RAT & clearfilter=true
+                ]);
             });
 
             // Middle click to open SV
@@ -1403,14 +1989,6 @@
             const navigateToRegularMap = () => {
                 persistPolyFilterState();
                 const carrier = carrierForPlmn(plmn.value);
-                try {
-                    const storedMapFilters = JSON.parse(sessionStorage.getItem('cmgm-map-filter-state-v1') || '{}');
-                    const nextMapFilters = storedMapFilters && typeof storedMapFilters === 'object' && !Array.isArray(storedMapFilters)
-                        ? storedMapFilters
-                        : {};
-                    nextMapFilters.carrier = carrier;
-                    sessionStorage.setItem('cmgm-map-filter-state-v1', JSON.stringify(nextMapFilters));
-                } catch (_error) {}
 
                 const isMini = new URLSearchParams(window.location.search).has('mini');
                 const storedReturnUrl = isMini ? sessionStorage.getItem('polyMapReturnUrl') : '';
@@ -1428,6 +2006,14 @@
 
                 const center = map.getCenter();
                 const target = new URL('/map/', window.location.origin);
+                try {
+                    const storedMapFilters = JSON.parse(sessionStorage.getItem('cmgm-map-filter-state-v1') || '{}');
+                    if (storedMapFilters && typeof storedMapFilters === 'object' && !Array.isArray(storedMapFilters)) {
+                        for (const [key, value] of Object.entries(storedMapFilters)) {
+                            if (typeof value === 'string') target.searchParams.set(key, value);
+                        }
+                    }
+                } catch (_error) {}
                 let longitude = center.lng % 360;
                 if (longitude < -180) longitude += 360;
                 if (longitude > 180) longitude -= 360;
@@ -1437,6 +2023,7 @@
                 target.searchParams.set('zoom', map.getZoom());
 
                 if (carrier) target.searchParams.set('carrier', carrier);
+                else target.searchParams.delete('carrier');
                 window.location.href = target.href;
             };
 
@@ -1445,7 +2032,8 @@
               onAdd: function(map) {
                 const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-added-button');
                 container.id = 'polyMapReturnButton';
-                container.innerHTML = '<a href="#" title="Map"><span style="font-size:22px;">⯁</span></a>';
+                container.innerHTML = <?= json_encode('<a href="#" title="Map">' . polyMapControlIconSvg() . '</a>', JSON_UNESCAPED_SLASHES) ?>;
+                polyMapReturnSpinner.attach(container);
 
                 // Prevent map clicks/drags from triggering when interacting with the container
                 L.DomEvent.disableClickPropagation(container);

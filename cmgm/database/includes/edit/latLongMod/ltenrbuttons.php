@@ -28,3 +28,22 @@ if ((isset($NR_1_mv) OR isset($NR_2_mv) OR isset($NR_3_mv)) & isset($LTE_1_mv)) 
 if (isset($NR_1_mv)) { ?><a class="pad-small-link pad-small-link-mobile2" rel="noreferrer noopener" href="<?php if (isset($NR_1_mv)) { echo $NR_1_mv; }?>"  onclick="event.preventDefault(); window.open('<?php if (isset($NR_1_mv)) echo $NR_1_mv; ?>#closeTab', 'noreferrer', 'noopener');"><?php if (isMobile()) echo "NR_"?>1</a><?php }
 if (isset($NR_2_mv)) { ?><a class="pad-small-link pad-small-link-mobile2" rel="noreferrer noopener" href="<?php if (isset($NR_2_mv)) { echo $NR_2_mv; }?>"  onclick="event.preventDefault(); window.open('<?php if (isset($NR_2_mv)) echo $NR_2_mv; ?>#closeTab', 'noreferrer', 'noopener');"><?php if (isMobile()) echo "NR_"?>2</a><?php }
 if (isset($NR_3_mv)) { ?><a class="pad-small-link pad-small-link-mobile2" rel="noreferrer noopener" href="<?php if (isset($NR_3_mv)) { echo $NR_3_mv; }?>"  onclick="event.preventDefault(); window.open('<?php if (isset($NR_3_mv)) echo $NR_3_mv; ?>#closeTab', 'noreferrer', 'noopener');"><?php if (isMobile()) echo "NR_"?>3</a><?php } ?>
+
+<?php if (!isMobile()) { ?>
+<script>
+  for (const link of document.currentScript.parentElement.querySelectorAll('a[href*="&RAT=LTE&"]')) {
+    const key = 'cmgm-visited-pin:' + link.href;
+    try {
+      if (sessionStorage.getItem(key)) link.classList.add('cmgm-pin-visited');
+    } catch {}
+
+    const markVisited = event => {
+      if (event.type === 'auxclick' && event.button !== 1) return;
+      link.classList.add('cmgm-pin-visited');
+      try { sessionStorage.setItem(key, '1'); } catch {}
+    };
+    link.addEventListener('click', markVisited);
+    link.addEventListener('auxclick', markVisited);
+  }
+</script>
+<?php } ?>
