@@ -194,7 +194,7 @@ $onMap  = ($parentFile == "Map.php");
                 <?php } ?>
                 <?php if ($onMap) { ?><span class="poly-map-view-actions"><?php } ?>
                 <button type="button" class="poly-btn" id="guiMapToggle"><?= $onMap ? 'GUI View' : 'Map' ?></button>
-                <?php if ($onMap && !isMobile() && !isset($_GET['mini'])) { ?>
+                <?php if ($onMap && !$isMobile && !isset($_GET['mini'])) { ?>
                 <button type="button" class="poly-btn" id="exportViewButton">Export View</button>
                 <button type="button" class="poly-btn" id="bulkPurgeViewButton" hidden>Purge View</button>
                 <?php } ?>

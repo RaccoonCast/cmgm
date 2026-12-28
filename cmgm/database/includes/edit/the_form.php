@@ -4,14 +4,34 @@
     include "$SITE_ROOT/includes/functions/tower_types.php";
     if (isset($newCoordinatesError)) echo '<h4><span class="warning">Warning</span>: Enter a valid latitude and longitude, or paste a comma-separated pair into Latitude.</h4>';
     if ($userID !== "guest" && isset($id)) {
-      if (@$old_cellsite_type != "" && $cellsite_type == "") echo '<h4><span class="warning">Warning</span>: <i>The previous cellsite type was "' . $old_cellsite_type . '", please update it to use the new system.</i></h4>';
-      if (@$thrownError) echo '<h4><span class="warning">Warning</span>: <i>Failed to submit changes to #'.$id.' due to "'.$thrownError.'", please resolve and re-submit.</i></h4>';
-      if (@$thrownMissing) echo '<h4><span class="warning">Warning</span>: <i>Record is missing '.$thrownMissing.'.</i></h4>';
-      if ((substr_replace($cm_pin_distance ,"", -1) >= 2.0) && ($cmgm_edit_pinspace_warn == "false")) echo '<h4><span class="warning">Warning</span>: <i>A pin distance of 2.0x or greater will move parent down slightly on CellMapper.net, <a target="_blank" href="https://cmgm.us/settings">hide this warning</a>.</i></h4>';
-      if (!isset($new) && $LTE_1 != "") {
-        $duplicate_id = @$conn->query("SELECT id FROM db WHERE carrier = '$carrier' AND id != '$id' AND LTE_1 = '$LTE_1'")->fetch_assoc()["id"];
-        if (isset($duplicate_id)) echo '<h4><span class="warning">Warning</span>: <i>This record may be duplicated by <a target="_blank" href="https://cmgm.us/database/Edit.php?id='.$duplicate_id.'">#'.$duplicate_id.'</a>.</i></h4>';
+    $warned = false;
+    if (@$old_cellsite_type != "" && $cellsite_type == "") {
+      echo '<h4><span class="warning">Warning</span>: <i>The previous cellsite type was "' . $old_cellsite_type . '", please update it to use the new system.</i></h4>';
+      $warned = true;
+    }
+    
+    if (@$thrownError) {
+      echo '<h4><span class="warning">Warning</span>: <i>Failed to submit changes to #'.$id.' due to "'.$thrownError.'", please resolve and re-submit.</i></h4>';
+      $warned = true;
+    }
+    
+    if (@$thrownMissing) {
+      echo '<h4><span class="warning">Warning</span>: <i>Record is missing '.$thrownMissing.'.</i></h4>';
+      $warned = true;
+    }
+    
+    if ((substr_replace($cm_pin_distance ,"", -1) >= 2.0) && ($cmgm_edit_pinspace_warn == "false")) {
+      echo '<h4><span class="warning">Warning</span>: <i>A pin distance of 2.0x or greater will move parent down slightly on CellMapper.net, <a target="_blank" href="https://cmgm.us/settings">hide this warning</a>.</i></h4>';
+      $warned = true;
+    }
+    
+    if (!isset($new) && $LTE_1 != "") {
+      $duplicate_id = @$conn->query("SELECT id FROM db WHERE carrier = '$carrier' AND id != '$id' AND LTE_1 = '$LTE_1'")->fetch_assoc()["id"];
+      if (isset($duplicate_id)) {
+        echo '<h4><span class="warning">Warning</span>: <i>This record may be duplicated by <a target="_blank" href="https://cmgm.us/database/Edit.php?id='.$duplicate_id.'">#'.$duplicate_id.'</a>.</i></h4>';
+        $warned = true;
       }
+    }
     }
     ?>
   <div class="panel1<?php if ($cmgm_edit_override_panels_widths) echo " panel1_force"; ?>">
@@ -67,14 +87,14 @@
     <input type="number" class="nr_cw" inputmode="numeric" maxlength="10" pattern="[0-9]*" id="NR_1" value="<?php echo @$NR_1?>" placeholder="NR_1" name="NR_1">
     <input type="number" class="nr_cw" inputmode="numeric" maxlength="10" pattern="[0-9]*" id="NR_2" value="<?php echo @$NR_2?>" placeholder="NR_2" name="NR_2">
     <input type="number" class="nr_cw" inputmode="numeric" maxlength="10" pattern="[0-9]*" id="NR_3" value="<?php echo @$NR_3?>" placeholder="NR_3" name="NR_3">
-    <?php if (isMobile()) { ?>
+    <?php if ($isMobile) { ?>
     <input type="number" class="region_cw" id="region_lte" maxlength="8" value="<?php echo @$region_lte?>" placeholder="REGION_LTE" name="region_lte">
     <input type="number" class="nr_cw" inputmode="numeric" maxlength="10" pattern="[0-9]*" id="NR_4" value="<?php echo @$NR_4?>" placeholder="NR_4" name="NR_4">
     <input type="number" class="nr_cw" inputmode="numeric" maxlength="10" pattern="[0-9]*" id="NR_5" value="<?php echo @$NR_5?>" placeholder="NR_5" name="NR_5">
     <input type="number" class="nr_cw" inputmode="numeric" maxlength="10" pattern="[0-9]*" id="NR_6" value="<?php echo @$NR_6?>" placeholder="NR_6" name="NR_6">
     <?php } ?>
 
-    <label class="pci_label" for="PCI_1">Region / PCIs</label><?php if ($isMobile) { ?><br><?php } ?><?php if (!isMobile()) { ?><input
+    <label class="pci_label" for="PCI_1">Region / PCIs</label><?php if ($isMobile) { ?><br><?php } ?><?php if (!$isMobile) { ?><input
     type="number" class="region_cw" id="region_lte" maxlength="8" value="<?php echo @$region_lte?>" placeholder="REGION_LTE" name="region_lte"><?php } ?><input
     type="number" class="region_cw" id="region_nr" maxlength="8" value="<?php echo @$region_nr?>" placeholder="REGION_NR" name="region_nr">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_1" value="<?php echo @$PCI_1?>" placeholder="PCI_1" name="PCI_1">
@@ -83,8 +103,8 @@
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_4" value="<?php echo @$PCI_4?>" placeholder="PCI_4" name="PCI_4">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_5" value="<?php echo @$PCI_5?>" placeholder="PCI_5" name="PCI_5">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_6" value="<?php echo @$PCI_6?>" placeholder="PCI_6" name="PCI_6">
-    <?php if (!isMobile()) include __DIR__ . '/nr_4_to_6.php'; ?>
-    <?php if(!isMobile()) {?><label class="pci_label" for="PCI_1">PCIs <input type="button" onclick="document.querySelectorAll('.pci_cw').forEach(el => el.value = '')" value="Empty Fields"></label><?php } ?>
+    <?php if (!$isMobile) include __DIR__ . '/nr_4_to_6.php'; ?>
+    <?php if(!$isMobile) {?><label class="pci_label" for="PCI_1">PCIs <input type="button" onclick="document.querySelectorAll('.pci_cw').forEach(el => el.value = '')" value="Empty Fields"></label><?php } ?>
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_7" value="<?php echo @$PCI_7?>" placeholder="PCI_7" name="PCI_7">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_8" value="<?php echo @$PCI_8?>" placeholder="PCI_8" name="PCI_8">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_9" value="<?php echo @$PCI_9?>" placeholder="PCI_9" name="PCI_9">
@@ -144,7 +164,7 @@
     type="text" autocomplete="new-street-address" class="addr_city_cw" value="<?php echo @$city?>" placeholder="City" name="city"><input
     type="text" autocomplete="new-street-address" class="addr_county_cw" value="<?php echo @$county?>" placeholder="County" name="county"><input
     type="text" autocomplete="new-street-address" class="addr_state_cw" value="<?php echo @$state?>" placeholder="State" name="state"><input
-    type="text" autocomplete="new-street-address" class="addr_zip_cw" value="<?php echo @$zip?>" placeholder="Zip" name="zip"></div><?php if (isMobile()) renderLocationActions($locationActions, 'mobile'); ?>
+    type="text" autocomplete="new-street-address" class="addr_zip_cw" value="<?php echo @$zip?>" placeholder="Zip" name="zip"></div><?php if ($isMobile) renderLocationActions($locationActions, 'mobile'); ?>
 
     <label class="sv_label">Street View<span class="floatright"><?php echo @$sv_linklabel_a; ?></span></label><input
     type="text" autocomplete="one-time-code" id="sv_a" class="inline-block sv_cw sv_a" name="sv_a" placeholder="STREET_VIEW_A" value="<?php if (isset($sv_a)) echo str_replace("https://", "",@$sv_a); ?>"><input
@@ -171,7 +191,7 @@
     if (!empty($split_sector)) { $tmp_split_sector = $split_sector; } else { $tmp_split_sector = "false"; $tmp_misc_4 = "true";}
     if (!empty($special_setup)) { $tmp_special_setup = $special_setup; } else { $tmp_special_setup = "false"; $tmp_misc_5 = "true";}
     ?>
-    <div class="mobile-misc-grid"><label class="misc_label" for="cm-pin-sep"><span class="floatright-desktop"><?php if (!isMobile() && ($userID != "guest")) {  include "latLongMod/lte.php"; include "latLongMod/nr.php"; include "latLongMod/ltenrbuttons.php"; }?></span></label><select id="cm-pin-sep" class="misc_cw<?php if (isset($tmp_misc_1)) echo ' warning2';?>" title="How far separated the pins are on CellMapper.net" name="cm_pin_distance">
+    <div class="mobile-misc-grid"><label class="misc_label" for="cm-pin-sep"><span class="floatright-desktop"><?php if (!$isMobile && ($userID != "guest")) {  include "latLongMod/lte.php"; include "latLongMod/nr.php"; include "latLongMod/ltenrbuttons.php"; }?></span></label><select id="cm-pin-sep" class="misc_cw<?php if (isset($tmp_misc_1)) echo ' warning2';?>" title="How far separated the pins are on CellMapper.net" name="cm_pin_distance">
     <option style="display: none" value="<?php echo @$tmp_cm_pin_distance ?>" selected>CM Pin Distance: <?php echo @$tmp_cm_pin_distance ?></option>
     <option value="0.3x">0.3x</option>
     <option value="0.5x">0.5x</option>
@@ -223,7 +243,7 @@
     <option value="false">false</option>
   </select></div>
 
-    <label class="tags_label"><?php if (!isMobile()) { echo "Tags/Notes"; } else { echo "Pin:";} if (isMobile()) { include "latLongMod/lte.php"; include "latLongMod/nr.php"; include "latLongMod/ltenrbuttons.php"; }?></label>
+    <label class="tags_label"><?php if (!$isMobile) { echo "Tags/Notes"; } else { echo "Pin:";} if ($isMobile) { include "latLongMod/lte.php"; include "latLongMod/nr.php"; include "latLongMod/ltenrbuttons.php"; }?></label>
       <input placeholder="Tags" type="text" class="tags_cw" name="tags" value="<?php echo @$tags?>">
       <input placeholder="Site ID" type="text" class="site_id_cw ib" name="site_id" value="<?php echo @$site_id?>">
 

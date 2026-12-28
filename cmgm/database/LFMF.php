@@ -95,7 +95,7 @@ foreach($fileList as $filename){
   } elseif ($_POST['opt'] == 'PWA Manifest') {
         redir("..\manifest.json","0");
     }  elseif ($_POST['opt'] == 'ppT Link Maker') {
-      $sql = "SELECT id, carrier, latitude, longitude, LTE_1, region_lte FROM db WHERE PCI_1 = '' AND LTE_1 IS NOT NULL AND LTE_1 <> '' AND tags NOT LIKE '%future%' AND tags NOT LIKE '%unmapped%'";
+      $sql = "SELECT id, carrier, latitude, longitude, LTE_1, region_lte FROM db WHERE PCI_1 IS NULL AND LTE_1 IS NOT NULL AND LTE_1 IS NOT NULL AND tags NOT LIKE '%future%' AND tags NOT LIKE '%unmapped%'";
       $result = $conn->query($sql);
       echo "SQL Query: " . $sql;
       echo "<br>";

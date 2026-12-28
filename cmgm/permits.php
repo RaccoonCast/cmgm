@@ -5,7 +5,7 @@
   <script src="/js/copyToClipboard.js"></script>
   <?php
   include "includes/functions/headhtml.php";
-  if(isMobile()){
+if ($isMobile) {
     css("mobile","Home");
   } else {
     css("desktop","Home");

@@ -1,6 +1,6 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  <?php if (isMobile()) { ?>
+  <?php if ($isMobile) { ?>
   function setupProgressiveFields(selectors) {
     const fields = selectors.map((selector) => document.querySelector(selector)).filter(Boolean);
     if (!fields.length) return;
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <?php } ?>
 
   // Street View: required date toggles (always) + progressive show/hide (mobile)
-  const isMobile = <?php echo isMobile() ? 'true' : 'false'; ?>;
+  const isMobile = <?= json_encode($isMobile) ?>;
   const svLetters = ['a', 'b', 'c', 'd', 'e', 'f'];
 
   svLetters.forEach((letter, i) => {

@@ -29,7 +29,7 @@ if (isset($NR_enbs))  {
 
 $url_for_surro_desktop = null;
 if (!isset($lte_enb_list) && !isset($NR_enbs)) {
-  $url_for_surro_desktop = "surro://coverage/location?lat=$latitude&lon=$longitude&plmn=$plmn&rat=lte";
+  $url_for_surro_desktop = "surro://coverage/location?lat=$latitude&lon=$longitude&plmn=$plmn&rat=lte&clearfilter=true";
 } else {
   if (isset($lte_enb_list)) {
     $url_for_surro_desktop_lte = "surro://coverage/sites?ids=$lte_enb_list&tac=$region_lte&plmn=$plmn&lat=$latitude&lon=$longitude&rat=lte";

@@ -7,7 +7,7 @@ $isMapFilterForm = ($filterFormMode ?? 'map') === 'map';
 if ($isMapFilterForm) {
   $batchSizeValue = isset($_GET['limit']) && is_numeric($_GET['limit'])
     ? max(1, min(25000, (int) $_GET['limit']))
-    : (int) (isMobile() ? $map_map_mobile_pin_limit : $map_map_pin_limit);
+    : (int) ($isMobile ? $map_map_mobile_pin_limit : $map_map_pin_limit);
 }
 $generalTowerTypes = [
   'tower' => 'Tower',

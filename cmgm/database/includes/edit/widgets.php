@@ -26,10 +26,9 @@ if (!isset($delete) && !isset($_GET['lock_status']) && $padlock == "false") {
 }
 
 echo '</div>';
-
 if (!isset($new)) {
 ?>
-<a class="prevnext_link" href="?id=<?php echo $id - 1; ?>&back=1">Prev</a>
+<a <?=!$warned&&!$isMobile?'style="margin-top:62px;"':''?> class="prevnext_link" href="?id=<?php echo $id - 1; ?>&back=1">Prev</a>
 <a class="prevnext_link" href="?id=<?php echo $id + 1; ?>&next=1">Next</a><span style="font-size: 0.85em;">(1)</span><br>
 
 <a class="prevnext_link" href="?id=<?php echo $id - 10; ?>&back=1">Prev</a>
@@ -41,7 +40,7 @@ if (!isset($new)) {
 <div class="oredit" style="margin: 0.2em;">
 Or edit
 <form style="display:inline" action="Edit.php" autocomplete="off" method="get">
-<input type="text" style="width: 155px; height: 36px" value="" placeholder="" name="q" required><input type="submit" class="cmgm-btn" style="height: 36px">
+<input type="text" style="width: 155px; height: 36px" value="" placeholder="" name="q" required><input type="submit" class="cmgm-btn" style="height: 36px" value="Submit">
 </form>
 </div>
 </div>

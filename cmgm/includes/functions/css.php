@@ -44,7 +44,7 @@ if (str_contains($_SERVER["SCRIPT_FILENAME"], 'Edit.php') && isset($cmgm_edit_pa
 }
 
 // Use Mobile CSS if on Mobile and use Desktop if on Desktop (OBVSLY)
-if(isMobile() && !isset($_GET['mini'])){
+if($isMobile && !isset($_GET['mini'])){
   css("mobile-".$theme,$filename_for_css);
   css($theme,$filename_for_css);
   css("mobile",$filename_for_css);

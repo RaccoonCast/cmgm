@@ -2,22 +2,22 @@
 // copy and paste from db-filter, when making mods mod db-filter first.
 $incomplete_sql_query = '
 ((((NOT sv_a = "" AND sv_a IS NOT NULL) AND (sv_a_date = "" OR sv_a_date IS NULL))
-OR ((region_lte = "" AND lte_1 != ""))
-OR ((pci_1 = ""))
-OR ((region_nr = "" AND NR_1 != ""))
-OR ((cellsite_type = "" OR cellsite_type IS NULL)))
-OR ((permit_score IS NULL OR permit_score = "" OR permit_score = 0)
-AND (trails_match IS NULL OR trails_match = "" OR trails_match = 0)
-AND (equipment_matches_carrier IS NULL OR equipment_matches_carrier = "" OR equipment_matches_carrier = 0)
-AND (cellmapper_triangulation IS NULL OR cellmapper_triangulation = "" OR cellmapper_triangulation = 0)
-AND (image_evidence IS NULL OR image_evidence = "" OR image_evidence = 0)
-AND (verified_by_visit IS NULL OR verified_by_visit = "" OR verified_by_visit = 0)
-AND (sector_split_match IS NULL OR sector_split_match = "" OR sector_split_match = 0)
-AND (only_reasonable_location IS NULL OR only_reasonable_location = "" OR only_reasonable_location = 0)
-AND (archival_antenna_addition IS NULL OR archival_antenna_addition = "" OR archival_antenna_addition = 0)
-AND (carriers_ruled_out IS NULL OR carriers_ruled_out = "" OR carriers_ruled_out = 0)
-AND (alt_carriers_here IS NULL OR alt_carriers_here = "" OR alt_carriers_here = 0)))
-AND (tags NOT LIKE "%future%" AND tags NOT LIKE "%unmapped%") 
+OR (region_lte IS NULL AND lte_1 IS NOT NULL)
+OR (pci_1 IS NULL)
+OR (region_nr IS NULL AND NR_1 IS NOT NULL)
+OR (cellsite_type = "" OR cellsite_type IS NULL))
+OR (permit_score IS NULL
+AND trails_match IS NULL
+AND equipment_matches_carrier IS NULL
+AND cellmapper_triangulation IS NULL
+AND image_evidence IS NULL
+AND verified_by_visit IS NULL
+AND sector_split_match IS NULL
+AND only_reasonable_location IS NULL
+AND archival_antenna_addition IS NULL
+AND carriers_ruled_out IS NULL
+AND alt_carriers_here IS NULL))
+AND (tags NOT LIKE "%future%" AND tags NOT LIKE "%unmapped%")
 AND (status = "verified")';
 
 if (!isset($json_flag)) echo "<h3>Pins missing ______</h3><hr>";

@@ -13,6 +13,11 @@ include "../functions.php";
 <script src="../js/copyToClipboard.js" defer></script>
 <script src="../js/redir.js" defer></script>
 <script src="../js/checkFormModified.js" defer></script>
+<link rel="preload" href="/js/leaflet.js" as="script"> <!-- Preload Leaflet for Map with pin -->
+<link rel="preload" href="/js/leaflet.css" as="style"> <!-- Preload Leaflet for Map with pin -->
+<link rel="preconnect" href="https://a.tile.openstreetmap.org">
+<link rel="preconnect" href="https://b.tile.openstreetmap.org">
+<link rel="preconnect" href="https://c.tile.openstreetmap.org">
 <?php
 include '../includes/functions/headhtml.php';
 ini_set('display_errors', '1');
@@ -173,7 +178,6 @@ for ($i = 1; $i <= 6; $i++) if (!empty(${"NR_$i"})) $enbs[] = "N" . ${"NR_$i"};
 if ($enbs) echo "sessionStorage.setItem('enb'," . json_encode(implode(',', $enbs)) . ");";
 ?>
 </script>
-<div style="padding-bottom: 70px" class="pre_footer"></div>
 <?php include "includes/footer.php"; ?>
 </body>
 </html>

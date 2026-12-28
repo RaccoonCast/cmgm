@@ -10,19 +10,16 @@ include __DIR__ . '/../functions.php'; ?>
   ?>
 </head>
 <body class="body">
+<p style="margin: 0; padding: 12px;">
 <?php
-$database_get_list = "notes";
-
-$sql = "SELECT $database_get_list FROM db WHERE id = $id;";
-$result = mysqli_query($conn, $sql);
-
-$sql_read_result = mysqli_query($conn,$sql);
-while($row = $sql_read_result->fetch_assoc()) foreach ($row as $key => $value) $$key = $value;
-                    if (empty($notes)) $notes = "No notes.";
-                    echo nl2br($notes);
-                    ?>
-                    <br><br>
+$result = $conn->query("SELECT notes FROM db WHERE id = $id LIMIT 1");
+$notes = $result->fetch_row()[0] ?? '';
+echo nl2br($notes);
+?>
+<br>
+<br>
 <button onclick="history.back()">Back</button>
+</p>
 </body>
 </html>
 

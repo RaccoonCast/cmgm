@@ -1,7 +1,4 @@
 <?php
-// if latitude & longitude & carrier are set in URL bar create PHP variable with data
-if (isset($_GET['refresh'])) { echo '<meta http-equiv="refresh" content="0;URL=../" /> '; }
-
 // get latitude from URL
 if (!empty($_GET['latitude'])) { $latitude = $_GET['latitude']; }
 if (!empty($_GET['longitude'])) { $longitude = $_GET['longitude']; }

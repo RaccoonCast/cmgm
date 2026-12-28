@@ -16,7 +16,7 @@ require_once __DIR__ . '/../includes/functions/mapControlIcons.php';
     <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
     <link rel="stylesheet" href="/styles/mapControlSpinner.css">
     <link rel="stylesheet" href="/poly/styles/polyinfomenu/main.css">
-    <link rel="stylesheet" href="/poly/styles/polyinfomenu/<?= isMobile() ? 'mobile' : 'desktop' ?>.css">
+    <link rel="stylesheet" href="/poly/styles/polyinfomenu/<?= $isMobile ? 'mobile' : 'desktop' ?>.css">
     <script src="/js/mapControlSpinner.js"></script>
     <script src="/poly/js/polyInfoButton.js"></script>
 </head>

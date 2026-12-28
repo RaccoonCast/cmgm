@@ -153,15 +153,15 @@ include "../functions.php";
         type="hidden" name="cmgm_edit_override_panels_widths" value="false"><input
         type="checkbox" id="cmgm_edit_override_panels_widths_checkbox" name="cmgm_edit_override_panels_widths" value="true" <?php if($cmgm_edit_override_panels_widths == "true") echo 'checked';?>></label>
 
-        <label for="cmgm_edit_pinspace_warn"><?php if(!isMobile()) echo " | " ?>Hide pin spacing warnings<input
+        <label for="cmgm_edit_pinspace_warn"><?php if(!$isMobile) echo " | " ?>Hide pin spacing warnings<input
         type="hidden" name="cmgm_edit_pinspace_warn" value="false"><input
         type="checkbox" id="cmgm_edit_pinspace_warn_checkbox" name="cmgm_edit_pinspace_warn" value="true" <?php if($cmgm_edit_pinspace_warn == "true") echo 'checked';?>></label>
         <br>
-        <label for="cmgm_edit_history_compact"><?php if(!isMobile()) echo "" ?>Compact edit history<input
+        <label for="cmgm_edit_history_compact"><?php if(!$isMobile) echo "" ?>Compact edit history<input
         type="hidden" name="cmgm_edit_history_compact" value="false"><input
         type="checkbox" id="cmgm_edit_history_compact" name="cmgm_edit_history_compact" value="true" <?php if($cmgm_edit_history_compact == "true") echo 'checked';?>></label>
 
-        <label for="cmgm_edit_hide_edit_history"><?php if(!isMobile()) echo " | " ?>Hide edit history<input
+        <label for="cmgm_edit_hide_edit_history"><?php if(!$isMobile) echo " | " ?>Hide edit history<input
         type="hidden" name="cmgm_edit_hide_edit_history" value="false"><input
         type="checkbox" id="cmgm_edit_hide_edit_history_checkbox" name="cmgm_edit_hide_edit_history" value="true" <?php if($cmgm_edit_hide_edit_history == "true") echo 'checked';?>></label>
       
@@ -184,15 +184,15 @@ include "../functions.php";
         type="hidden" name="cm_groupTowers" value="false"><input
         type="checkbox" id="cm_groupTowers" name="cm_groupTowers" value="true" <?php if($cm_groupTowers == "true") echo 'checked';?>></label>
 
-        <label for="cm_showLabels"><?php if(!isMobile()) echo " | " ?><span>eNB labels</span><input
+        <label for="cm_showLabels"><?php if(!$isMobile) echo " | " ?><span>eNB labels</span><input
         type="hidden" name="cm_showLabels" value="false"><input
         type="checkbox" id="cm_showLabels" name="cm_showLabels" value="true" <?php if($cm_showLabels == "true") echo 'checked';?>></label>
 
-        <label for="cm_showLowAcc"><?php if(!isMobile()) echo " | " ?><span>Low Accuracy</span><input
+        <label for="cm_showLowAcc"><?php if(!$isMobile) echo " | " ?><span>Low Accuracy</span><input
         type="hidden" name="cm_showLowAcc" value="false"><input
         type="checkbox" id="cm_showLowAcc" name="cm_showLowAcc" value="true"<?php if($cm_showLowAcc == "true") echo 'checked';?>></label>
 
-        <?php if(!isMobile()) echo " | " ?>
+        <?php if(!$isMobile) echo " | " ?>
           <input
           type="hidden" name="cm_zoom" value="false"><span>Zoom: </span></label><input
           type="range" min="10" max="20" value="<?php echo $cm_zoom;?>" name="cm_zoom" id="cm_zoom"  oninput="document.getElementById('cm_zoomVal;').innerHTML = this.value"><span id="cm_zoomVal"><?php echo $cm_zoom;?></span>
@@ -200,7 +200,7 @@ include "../functions.php";
 
         <h4>CMGM Map Pin Limit:</h4>
         <div class="slider-group">
-          <?php if(!isMobile()) { ?>
+          <?php if(!$isMobile) { ?>
           <div class="slider-container">
               <input type="hidden" name="map_map_pin_limit" value="false">
               <span class="slider-label">Map: </span>

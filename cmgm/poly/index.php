@@ -147,7 +147,7 @@ if (isset($_GET['marker_latitude']) && isset($_GET['marker_longitude']) && isset
       <?php } ?>
    </div>
       <!-- Below gets put into Hamburger button on mobile to contain isCache & future Unwired toggle -->
-      <?= isMobile() ? '<input class="poly-btn hamburgerButton" type="button" value="📵" onclick="toggleHamburgerMenu();"/>' : '' ?>
+      <?= $isMobile ? '<input class="poly-btn hamburgerButton" type="button" value="📵" onclick="toggleHamburgerMenu();"/>' : '' ?>
       <div class="menu">
          <label>
              <div id="dontCacheCheckbox">

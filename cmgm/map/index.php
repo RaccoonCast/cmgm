@@ -8,7 +8,7 @@ $latitude = isset($_GET['latitude']) && is_numeric($_GET['latitude']) ? (float) 
 $longitude = isset($_GET['longitude']) && is_numeric($_GET['longitude']) ? (float) $_GET['longitude'] : (float) $default_longitude;
 $limit = isset($_GET['limit']) && is_numeric($_GET['limit'])
   ? max(1, min(25000, (int) $_GET['limit']))
-  : (int) (isMobile() ? $map_map_mobile_pin_limit : $map_map_pin_limit);
+  : (int) ($isMobile ? $map_map_mobile_pin_limit : $map_map_pin_limit);
 $pin_size = isset($_GET['pin_size']) && is_numeric($_GET['pin_size'])
   ? max(8, min(80, (int) $_GET['pin_size']))
   : 20;
@@ -71,7 +71,7 @@ $filename_for_css = 'Map';
     <style>@media (min-width:1151px) and (max-width:1190px),(max-width:1010px){.leaflet-top{top:80px!important}}</style>
   <?php endif; ?>
   <link rel="stylesheet" href="/poly/styles/polyinfomenu/main.css">
-  <link rel="stylesheet" href="/poly/styles/polyinfomenu/<?= isMobile() ? 'mobile' : 'desktop' ?>.css">
+  <link rel="stylesheet" href="/poly/styles/polyinfomenu/<?= $isMobile ? 'mobile' : 'desktop' ?>.css">
 </head>
 <body class="body">
   <?php if ($showMapFilterUi) include __DIR__ . '/../includes/forms/db-filter.php'; ?>
@@ -580,6 +580,12 @@ $filename_for_css = 'Map';
         location.reload();
         event.preventDefault();
       }
+    });
+
+    map.on('mousedown', function(e) {
+    if (e.originalEvent.button === 1) {
+        window.open('https://www.google.com/maps?layer=c&cbll=' + e.latlng.lat + ',' + e.latlng.lng, '_blank');
+    }
     });
 
     function makeControl(id, html, title, clickHandler) {
