@@ -2,7 +2,7 @@
 // Set parameters for mobile and desktop view
 $lat = $latitude;
 $long = $longitude;
-$zoom = $isMobileView ? "17" : "18";
+$zoom = $isMobile ? "17" : "18";
 $width = "100%";
 $height = $isMobile ? "350" : "540";
 $limit = $isMobile ? $map_edit_mobile_pin_limit : $map_edit_pin_limit;

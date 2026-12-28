@@ -21,11 +21,7 @@ function isMobile() {
       $userAgent
   );
 }
-if(isMobile()) {
-  $isMobile = true;
-} else {
-  $isMobile = false;
-}
+$isMobile = isMobile();
 function set_safe_cookie(string $name, $value, array $options = []): bool
 {
     if ($value === null) $value = "";
