@@ -14,7 +14,7 @@ include "../../functions.php";
 include "get_param.php";
 
 // Die if eNB or RAT is not specified
-if (!isset($enb) || !isset($rat) || !isset($cells) || !isset($plmn)) {
+if (!isset($enb) || $enb === '' || empty($rat) || !isset($cells) || $cells === '' || empty($plmn)) {
     die();
 }
 
