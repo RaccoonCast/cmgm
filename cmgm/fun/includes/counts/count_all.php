@@ -24,6 +24,11 @@
        statBox("count_most_common_zips.php", $db_vars, $conn, $statParams);
     }
     
+    // Count most common zip codes.
+    if (!isset($_GET['street_name'])) {
+       statBox("count_most_common_street_names.php", $db_vars, $conn, $statParams);
+    }
+
     // Count most records created during X day.
     if (!isset($_GET['date']) || (isset($_GET['date'][0]) && ($_GET['date'][0] === '<' || $_GET['date'][0] === '>'))) {
         statBox("count_records_by_day.php", $db_vars, $conn, $statParams);

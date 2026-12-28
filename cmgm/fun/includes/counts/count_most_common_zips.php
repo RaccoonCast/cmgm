@@ -2,7 +2,7 @@
 $sql = "SELECT zip, COUNT(zip) AS zip_count FROM db WHERE $db_vars AND zip <> '' GROUP BY zip ORDER BY zip_count DESC LIMIT $limit;";
 $result = $conn->query($sql);
 
-if (!isset($json_flag)) echo "<h3>Most common zip codes</h3>";
+if (!isset($json_flag)) echo "<h3>Most Common Zip Codes</h3>";
 
 while ($row = $result->fetch_assoc()) {
   $location = $row["zip"];

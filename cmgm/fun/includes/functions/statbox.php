@@ -24,7 +24,7 @@
       echo '<div class="bottomlink">';
 
       if (!isset($_GET['q'])) {
-          echo '<a href="'. funHref('/fun/', $detailParams) . '">Just this </a> | ';
+          echo '<a href="'. funHref('/fun/', $detailParams) . '">Pie Chart View </a> | ';
         } else {
           $overviewParams = $statParams;
           unset($overviewParams['q'], $overviewParams['chart']);
