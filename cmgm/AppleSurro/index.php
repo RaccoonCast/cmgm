@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <script src="../js/copyToClipboard.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/js/leaflet.css" />
     <style>
         body, html {
             margin: 0;
@@ -88,7 +88,7 @@
         <button id="submitForm">Submit</button>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/js/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/surro@latest/dist/web/surro.js"></script>
     <script>
         surro.setCorsProxyUrl('https://cmgm.us/faa/proxy/cors_proxy.php?csurl=');

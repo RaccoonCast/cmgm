@@ -86,7 +86,7 @@ include "../functions.php";
         <label class="label">Latitude/Longitude: </label><input
         type="text" value="<?php echo $default_latitude; ?>" name="default_latitude" class="w-50" id="latitude" required><input
         type="text" value="<?php echo $default_longitude; ?>" name="default_longitude" class="w-50" id="longitude" required>
-        <label class="label">Carrier: </label><select
+        <label class="label">Default Carrier: </label><select
         class="custominput dropdown" autocomplete="on" name="default_carrier">
           <option style="display:none" disabled <?php if(empty($default_carrier)) echo 'selected="selected" ';?>></option>
           <option <?php if($default_carrier == "") echo 'selected="selected" ';?>value="">None</option>
@@ -115,10 +115,12 @@ include "../functions.php";
         <?php
         if ($poly_map_default_viewmode == "enbs") $poly_map_default_viewmode_translate = "eNB"; 
         if ($poly_map_default_viewmode == "cells") $poly_map_default_viewmode_translate = "Cells"; 
+        if ($poly_map_default_viewmode == "cm") $poly_map_default_viewmode_translate = "cm"; 
         ?>
         <option style="display:none" selected disabled hidden>View Mode: <?= $poly_map_default_viewmode_translate?></option>
           <option value="enb">eNB</option>
           <option value="cells">Cells</option>
+          <option value="cm">CM</option>
         </select><select class="w-50"
         class="custominput dropdown" autocomplete="on" name="poly_map_default_unload">
           <option style="display:none" selected disabled hidden>Disable Unload: <?= $poly_map_default_unload?></option>

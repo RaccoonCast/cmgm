@@ -1,6 +1,6 @@
 body {
 	margin: 0px;
-	margin-top: 3px;
+	margin-top: 1px;
 }
 label {
   display: inline-block;
@@ -68,14 +68,14 @@ abbr, .nounderline {text-decoration: none!important;}
 
 /* Left Side Menu*/
 .cellsite_type_label, .tags_label, .id_params_label, .lte_nr_label, .addr_label, .latitude_longitude_label, .pci_label, .sv_label, .misc_label {
+	clear: left;
 	margin-left: 4px;
-	width: calc(18% - 4px)!important; width: 100%;
+	width: calc(18% - 4px)!important;
 	float: left;
 }
 .region_cw { float: left;}
 .nr_cw_dish { max-width: 27.333%!important;}
 .nr_region_dish { max-width: 20.5%!important;}
-.nr_cw { max-width: 6.8333%; float: left}
 .status_cw, .concealed_cw, .carrier_cw, .cellsite_type_cw, .id_params_cw {max-width: 20.5%!important;}
 .addr_address_cw, .addr_city_cw { max-width: 20.495%!important; }
 .region_cw, .latitude_cw, .longitude_cw {max-width: 10.25%;}
@@ -84,16 +84,16 @@ abbr, .nounderline {text-decoration: none!important;}
 .addr_county_cw { max-width: 12.234%;}
 .misc_50_cw,.misc_39_cw {width: 16.4%!important;}
 .misc_cw[name="cm_pin_distance"],.misc_cw[name="split_sector"],.misc_cw[name="cm_pin_inverted"],.misc_cw[name="special_setup"] {
-	width: 13.667%;
+	width: 13.666%;
 }
 .misc_cw[name="sector_configuration"] {
 	width: 27.3333%;
 }
-.pci_cw, .lte_cw {width: 6.8333%!important; float: left;}
+.pci_cw, .lte_cw, .nr_cw {width: 6.83333333%!important; float: left;}
 .sv_cw {max-width: 22.6673%; }
 .sv_date_cw {max-width: 4.666%;}
 .tags_cw {max-width: 54.666%!important; float: left;}
-.site_id_cw {max-width: 27.334%!important; }
+.site_id_cw {max-width: 27.334%!important; float: left; }
 .sv1_label {max-width: 50%!important;}
 .sv2_label {max-width: 50%!important; float: right;}
 /* Right Side Menu */
@@ -114,6 +114,53 @@ abbr, .nounderline {text-decoration: none!important;}
 
 .pad-small-link {margin: 0em 0.25em 0em 0em; padding: 0.08em 0.1em 0.08em 0.2em; text-align: right; font-size: 1.07em; display:inline}
 .misc_label a.cmgm-pin-visited { color: #c58af9; }
+
+/* Size container for the pin-me links row */
+.misc_label {
+	container-type: inline-size;
+	display: flex;
+	align-items: center;
+	min-height: 34px;
+	padding-top: 0;
+	padding-bottom: 0;
+	box-sizing: border-box;
+}
+.misc_label .floatright-desktop {
+	float: none;
+	display: flex;
+	justify-content: flex-end;
+	width: 100%;
+	min-width: 0;
+}
+.misc_label .pin-links {
+	--pin-base-num: 6.3; /* fallback for worst-case 9 items */
+	--pin-gaps: 8;
+	--pin-padded: 8;
+	/* Remaining space after raw glyphs; <= 0 when font starts scaling down */
+	--pin-free: calc(100cqi - var(--pin-base-num) * 1em);
+	/* Distribute free space in the exact 0.25 : 0.20 : 0.10 ratio (sum = 0.99 for rounding safety) */
+	--pin-gap: clamp(0px, calc(var(--pin-free) * 0.45 / var(--pin-gaps)), 0.25em);
+	--pin-pl: clamp(0px, calc(var(--pin-free) * 0.36 / var(--pin-padded)), 0.2em);
+	--pin-pr: clamp(0px, calc(var(--pin-free) * 0.18 / var(--pin-padded)), 0.1em);
+
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	justify-content: flex-end;
+	width: 100%;
+	min-width: 0;
+	white-space: nowrap;
+	font-size: clamp(0.6em, calc(100cqi / var(--pin-base-num)), 1.07em);
+	gap: var(--pin-gap);
+}
+.misc_label .pin-links .pad-small-link {
+	flex: 0 0 auto;
+	display: inline-block;
+	margin: 0;
+	padding: 0.08em var(--pin-pr) 0.08em var(--pin-pl);
+	font-size: 1em; /* inherits clamped font-size from .pin-links */
+	line-height: 1.2;
+}
 
 /* WIDGET AND NO TEXT DECORAITON!!! */
 .widget {
@@ -137,3 +184,20 @@ a[href^="?id="] {
 	padding: 5px;
 }
 .edit_history_compact,.notes_compact {width: 50%!important;}
+
+/* Keep the Notes / Edit History block from colliding with the floated Tags/Notes row */
+.panel1 > div:not(.mobile-coordinate-row):not(.mobile-address-grid):not(.mobile-misc-grid),
+.panel1 .notes,
+.panel1 .edit_history {
+	clear: both;
+}
+
+/* Clear the three floated evidence-score columns before the map renders */
+.panel2 ._panel3::after {
+	content: "";
+	display: block;
+	clear: both;
+}
+.panel2 > :not(label):not(input):not(div[class^="_panel"]) {
+	clear: both;
+}

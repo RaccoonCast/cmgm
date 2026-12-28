@@ -31,29 +31,18 @@ img[src*="/dist/images/marker-icon"] {
   cursor: pointer;
   user-select: none;
 }
+.poly-info-control > a:hover {
+  color: #8ab4f8; 
+  text-decoration: underline;
+}
 .leaflet-added-button {
   margin-top: 5px !important;
 } 
 .leaflet-control > a:hover {
   text-decoration: none;
 }
-.poly-info-control > a:hover {
-  color: #8ab4f8; 
-  text-decoration: underline;
-}
 
-.dropdown-content {
-  display: none;
-  position: absolute;
-  background: #eee;
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  white-space: nowrap;
-}
 
-.dropdown-content.show {
-  display: block;
-}
 
 .leaflet-popup-content-wrapper {
   border-top: 5px solid var(--accent-color)!important; /* add accent color to border */
@@ -66,10 +55,6 @@ img[src*="/dist/images/marker-icon"] {
 }
 .iframe_box {
   border-radius: 15px;
-}
-#polyInfoButton_content table {
- color: black;
- text-align: center;
 }
 .leaflet-control a,
 .leaflet-control a:visited,
