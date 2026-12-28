@@ -7,11 +7,8 @@ $zoom = isset($_GET['zoom']) && is_numeric($_GET['zoom']) ? (float) $_GET['zoom'
 $latitude = isset($_GET['latitude']) && is_numeric($_GET['latitude']) ? (float) $_GET['latitude'] : (float) $default_latitude;
 $longitude = isset($_GET['longitude']) && is_numeric($_GET['longitude']) ? (float) $_GET['longitude'] : (float) $default_longitude;
 $limit = isset($_GET['limit']) && is_numeric($_GET['limit'])
-  ? max(1, min(5000, (int) $_GET['limit']))
-  : (int) (isMobile() ? $map_map_mobile_pin_limit : $map_map_pin_limit);
-$viewport_batch_size = isset($_GET['limit']) && is_numeric($_GET['limit'])
   ? max(1, min(25000, (int) $_GET['limit']))
-  : (isMobile() ? 250 : 400);
+  : (int) (isMobile() ? $map_map_mobile_pin_limit : $map_map_pin_limit);
 $pin_size = isset($_GET['pin_size']) && is_numeric($_GET['pin_size'])
   ? max(8, min(80, (int) $_GET['pin_size']))
   : 20;
@@ -41,10 +38,8 @@ $filename_for_css = 'Map';
   <title>CMGM - Map</title>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="/js/leaflet.css">
+  <script src="/js/leaflet.js"></script>
   <link rel="stylesheet" href="/styles/mapControlSpinner.css">
   <script src="/js/mapControlSpinner.js"></script>
   <?php include __DIR__ . '/../includes/functions/headhtml.php'; ?>
@@ -75,6 +70,8 @@ $filename_for_css = 'Map';
   <?php if (isset($_GET['hideui']) && !isset($_GET['marker_latitude'])): ?>
     <style>@media (min-width:1151px) and (max-width:1190px),(max-width:1010px){.leaflet-top{top:80px!important}}</style>
   <?php endif; ?>
+  <link rel="stylesheet" href="/poly/styles/polyinfomenu/main.css">
+  <link rel="stylesheet" href="/poly/styles/polyinfomenu/<?= isMobile() ? 'mobile' : 'desktop' ?>.css">
 </head>
 <body class="body">
   <?php if ($showMapFilterUi) include __DIR__ . '/../includes/forms/db-filter.php'; ?>
@@ -112,14 +109,11 @@ $filename_for_css = 'Map';
     const initialCenter = [<?= json_encode($latitude) ?>, <?= json_encode($longitude) ?>];
     const initialZoom = <?= json_encode($zoom) ?>;
     let requestLimit = <?= json_encode($limit) ?>;
-    let viewportBatchSize = <?= json_encode($viewport_batch_size) ?>;
     let pinRadius = Math.max(3, (<?= json_encode($pin_size) ?> / 2 - 1));
     const defaultRequestLimit = requestLimit;
-    const defaultViewportBatchSize = viewportBatchSize;
     const restoredLimit = Number(activeMapParams.get('limit'));
     if (Number.isFinite(restoredLimit) && restoredLimit > 0) {
-      requestLimit = Math.max(1, Math.min(5000, Math.trunc(restoredLimit)));
-      viewportBatchSize = Math.max(1, Math.min(25000, Math.trunc(restoredLimit)));
+      requestLimit = Math.max(1, Math.min(25000, Math.trunc(restoredLimit)));
     }
     const restoredPinSize = Number(activeMapParams.get('pin_size'));
     if (Number.isFinite(restoredPinSize) && restoredPinSize > 0) {
@@ -166,8 +160,7 @@ $filename_for_css = 'Map';
       zoomDelta: 0.888888,
       zoomSnap: 0.00000000001
     });
-    // Some older parent scripts refer to the legacy global name.
-    const mymap = map;
+    window.getMapZoom = () => map.getZoom();
 
     // All database pins share one canvas. This avoids thousands of image-backed
     // DOM markers while retaining per-pin hit testing and popup behavior.
@@ -244,11 +237,13 @@ $filename_for_css = 'Map';
     });
 
     const pinRenderer = L.canvas({ padding: 0.5, pane: 'markerPane' });
+    const urlParams = new URLSearchParams(location.search);
+    const hideui = urlParams.has('hideui');
 
     L.control.zoom({ position: 'topleft' }).addTo(map);
     const baseMapLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>',
-      maxZoom: 22,
+      maxZoom: hideui ? 19 : 22,
       maxNativeZoom: 19,
       minZoom: 3,
       tileSize: 256,
@@ -375,7 +370,7 @@ $filename_for_css = 'Map';
       const currentParams = new URLSearchParams(activeMapParams);
       currentParams.forEach((value, key) => url.searchParams.append(key, value));
       url.searchParams.set('mode', mode);
-      url.searchParams.set('limit', mode === 'initial' ? requestLimit : viewportBatchSize);
+      url.searchParams.set('limit', mode === 'initial' ? 250 : requestLimit);
 
       const center = map.getCenter();
       url.searchParams.set('centerLat', center.lat);
@@ -472,11 +467,8 @@ $filename_for_css = 'Map';
 
       const numericLimit = Number(params.get('limit'));
       requestLimit = Number.isFinite(numericLimit) && numericLimit > 0
-        ? Math.max(1, Math.min(5000, Math.trunc(numericLimit)))
-        : defaultRequestLimit;
-      viewportBatchSize = Number.isFinite(numericLimit) && numericLimit > 0
         ? Math.max(1, Math.min(25000, Math.trunc(numericLimit)))
-        : defaultViewportBatchSize;
+        : defaultRequestLimit;
 
       const numericPinSize = Number(params.get('pin_size'));
       const nextPinSize = Number.isFinite(numericPinSize) && numericPinSize > 0
@@ -578,7 +570,7 @@ $filename_for_css = 'Map';
     }
 
     map.on('contextmenu', event => {
-      const coordinates = `${event.latlng.lat.toFixed(6)}, ${event.latlng.lng.toFixed(6)}`;
+      const coordinates = `${event.latlng.lat.toFixed(6)},${event.latlng.lng.toFixed(6)}`;
       navigator.clipboard?.writeText(coordinates).catch(() => {});
     });
 
@@ -627,9 +619,8 @@ $filename_for_css = 'Map';
       return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    const urlParams = new URLSearchParams(location.search);
-    if (urlParams.has('hideui') && !urlParams.has('showPolyLink') && !urlParams.has('marker_latitude') && urlParams.has('polygon')) {
-      map.addControl(new PolyInfoButton({ position: 'topleft' }));
+    if (hideui && !urlParams.has('showPolyLink') && !urlParams.has('marker_latitude') && urlParams.has('polygon')) {
+        map.addControl(new PolyInfoButton({ position: 'topleft' }));
     }
     if (!urlParams.has('marker_latitude')) map.addControl(new PolyMapButton({ position: 'topleft', mini: false }));
     if (urlParams.has('marker_latitude')) {
@@ -740,8 +731,15 @@ $filename_for_css = 'Map';
           });
           return;
         }
-      } else if (polygon.markers.length && !skipPolyZoom) {
-        map.fitBounds(L.featureGroup(polygon.markers).getBounds().pad(0.5), { animate: false });
+        } else if (polygon.markers.length && !skipPolyZoom) {
+        const polyBounds = L.featureGroup(polygon.markers).getBounds().pad(0.5);
+        if (polyBounds.getSouthWest().equals(polyBounds.getNorthEast())) {
+          const center = polyBounds.getCenter();
+          const eps = 0.00005;
+          polyBounds.extend([center.lat - eps, center.lng - eps]);
+          polyBounds.extend([center.lat + eps, center.lng + eps]);
+        }
+        map.fitBounds(polyBounds, { animate: false, maxZoom: initialZoom });
       }
       await loadPins();
     }
@@ -791,6 +789,6 @@ $filename_for_css = 'Map';
 
   <?php if ($showMapFilterUi): ?><script src="/js/db-filter-ui.js"></script><?php endif; ?>
 
-  <?php if (!isset($_GET['hideui']) || $_GET['hideui'] !== 'true') include __DIR__ . '/includes/footer.php'; ?>
+  <?php if (!isset($_GET['hideui']) || $_GET['hideui'] !== 'true') include __DIR__ . '/../database/includes/footer.php'; ?>
 </body>
 </html>
