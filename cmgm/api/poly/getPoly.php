@@ -5,7 +5,6 @@ header('Content-type: application/json');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 header('Cache-Control: post-check=0, pre-check=0', FALSE);
 header('Pragma: no-cache');
-header('Content-Type: application/json');
 define('CMGM_PERSISTENT_SQL', true);
 include '../../includes/functions/sqlpw.php'; // doesn't call native
 
@@ -21,7 +20,7 @@ if (isset($_GET['plmn']) && is_numeric($_GET['plmn']) && (($_GET['rat'] == "LTE"
 
 $conn->options(MYSQLI_OPT_INT_AND_FLOAT_NATIVE, true);
 
-$stmt = $conn->prepare("SELECT enb, cell AS cells, cell_id, plmn, rat, tac, latitude, longitude, date_of_info 
+$stmt = $conn->prepare("SELECT enb, cell AS cells, plmn, rat, tac, latitude, longitude 
                         FROM local_poly_beta 
                         WHERE plmn = ? AND rat = ? AND eNB = ? 
                         AND latitude <> 0.0 AND longitude <> 0.0");

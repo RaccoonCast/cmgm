@@ -23,8 +23,10 @@ function remove($param) {
     exit;
 }
 function get_param($key, $pattern, $errorMsg, $default = null, $cast = null, $commaList = false) {
-    $value = $_GET[$key] ?? '';
+    $value = $_POST[$key] ?? $_GET[$key] ?? '';
+
     if (!is_string($value)) error($key, $errorMsg);
+
     if ($commaList) $value = preg_replace('/\s*,\s*/', ',', trim($value));
     if ($value === '') return $default;
 
@@ -34,6 +36,7 @@ function get_param($key, $pattern, $errorMsg, $default = null, $cast = null, $co
 
     return $cast ? $cast($value) : $value;
 }
+
 if (!isset($poly_map_default_viewmode)) $poly_map_default_viewmode = "enbs";
 if (!isset($poly_map_default_unload)) $poly_map_default_unload = "false";
 $cells_quantity = null;
@@ -64,6 +67,8 @@ $reach                 = get_param('reach', '/^(?:[<>]?\d+|\d+\s*-\s*\d+)$/', 'I
 if ($view_mode != 'cells') $cells_quantity = get_param('cells_quantity', '/^(?:[<>])?\d+$/', 'Invalid cell quantity setting, expected something like <10');
 $limit                 = get_param('limit', '/^\d+$/', 'Invalid limit', 450, fn($v) => (int)$v);
 $enb                   = get_param('enb', '/^\d+$/', 'Invalid eNB', 0, fn($v) => (int)$v);
+$lte_body              = get_param('lte_body', '/^\d+(,\d+)*$/', 'Invalid eNB', 0, fn($v) => implode(',', array_map('intval', explode(',', $v))));
+$nr_body               = get_param('nr_body', '/^\d+(,\d+)*$/', 'Invalid eNB', 0, fn($v) => implode(',', array_map('intval', explode(',', $v))));
 $cm_includes           = get_param('cm_includes', '/^[A-Z,]+$/', 'Invalid CM Filters, typo?', NULL, commaList: true);
 $cm_excludes           = get_param('cm_excludes', '/^[A-Z,]+$/', 'Invalid CM Filters, typo?', NULL, commaList: true);
 $random_color          = (@$_GET['random_color'] == 'true') ? 'checked' : null;
@@ -90,4 +95,5 @@ $orderBy               = null;
 $limitClause           = null;
 $centerLat             = null;
 $centerLon             = null;
+$bypassBoxCap          = null;
 ?>
