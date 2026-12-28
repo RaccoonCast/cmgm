@@ -152,7 +152,7 @@ $stateButtons = [
             <option value="status">Status-pin</option>
             <option value="concealed">Concealed-pin</option>
           </select>
-          <select class="misc_cw" title="Set batch size" name="limit" id="request_batch_size" data-default-value="<?= (int) $viewport_batch_size ?>" data-auto-apply>
+          <select class="misc_cw" title="Set batch size" name="limit" id="request_batch_size" data-default-value="<?= (int) $limit ?>" data-auto-apply>
             <option style="display:none" value="<?= $batchSizeValue ?>" selected>Batch size: <?= $batchSizeValue ?></option>
             <option value="50">50</option>
             <option value="125">125</option>

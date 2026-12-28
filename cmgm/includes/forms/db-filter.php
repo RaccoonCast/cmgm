@@ -6,8 +6,8 @@ require __DIR__ . '/../../database/includes/filter-fields.php';
 $isMapFilterForm = ($filterFormMode ?? 'map') === 'map';
 if ($isMapFilterForm) {
   $batchSizeValue = isset($_GET['limit']) && is_numeric($_GET['limit'])
-    ? (int) $_GET['limit']
-    : (int) $viewport_batch_size;
+    ? max(1, min(25000, (int) $_GET['limit']))
+    : (int) (isMobile() ? $map_map_mobile_pin_limit : $map_map_pin_limit);
 }
 $generalTowerTypes = [
   'tower' => 'Tower',
@@ -168,7 +168,7 @@ $stateButtons = [
             <option value="status">Status-pin</option>
             <option value="concealed">Concealed-pin</option>
           </select>
-          <select class="misc_cw" title="Set batch size" name="limit" id="request_batch_size" data-default-value="<?= (int) $viewport_batch_size ?>" data-auto-apply>
+          <select class="misc_cw" title="Set batch size" name="limit" id="request_batch_size" data-default-value="<?= (int) $limit ?>" data-auto-apply>
             <option style="display:none" value="<?= $batchSizeValue ?>" selected>Batch size: <?= $batchSizeValue ?></option>
             <option value="50">50</option>
             <option value="125">125</option>

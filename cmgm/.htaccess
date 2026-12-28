@@ -21,6 +21,9 @@ RewriteRule ^(\d+)$ /database/Edit.php?search=$1&ev [R=301,L]
 RewriteCond %{QUERY_STRING} (^|&)ph(&|$)
 RewriteRule ^(\d+)$ /database/Edit.php?search=$1&ph [R=301,L]
 
+RewriteCond %{QUERY_STRING} (^|&)ph(&|$)
+RewriteRule ^(\d+)$ /database/Edit.php?search=$1&surro [R=301,L]
+
 # Default redirect if no specific parameter is given
 RewriteRule ^(\d+)$ /database/Edit.php?search=$1 [R=301,L]
 
