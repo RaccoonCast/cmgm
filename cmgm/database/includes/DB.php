@@ -8,8 +8,14 @@ $sql = "SELECT DISTINCT id,LTE_1,NR_1,carrier,latitude,longitude,address,city,st
 $result = mysqli_query($conn,$sql);
 $numRows = mysqli_num_rows($result);
 if ($numRows == 0) {
-  echo '<h4 style="padding-left: 1.2em">No results found, <a href="javascript:history.back()">go back</a> or <a href="https://cmgm.us/database/Edit.php?new&pullLocation&latitude='.$latitude.'&longitude='.$longitude.'">create new</a>.</h4>';
-  die();
+    echo '<h4 style="padding-left: 1.2em">No results found, <a href="javascript:history.back()">go back</a>';
+
+    if (isset($latitude, $longitude)) {
+        echo ' or <a href="https://cmgm.us/database/Edit.php?new&pullLocation&latitude='.$latitude.'&longitude='.$longitude.'">create new</a>';
+    }
+
+    echo '.</h4>';
+    die();
 }
 
 
