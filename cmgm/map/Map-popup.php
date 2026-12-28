@@ -14,9 +14,6 @@ include __DIR__ . '/../functions.php'; ?>
   ?>
   <script>
          function openEditLink() {  window.open("<?php echo $domain_with_http; ?>/database/Edit.php?id=<?php echo $id; ?>", "_blank"); }
-         function openDeleteLink() {
-            window.open("<?php echo $domain_with_http; ?>/database/Edit.php?id=<?php echo $id; ?>&delete=false&redirPage=Map-popup", "_self"); 
-          }
          function openNotesLink() {  window.open("<?php echo $domain_with_http; ?>/map/Map-popup-viewnotes.php?id=<?php echo $id; ?>&delete=false&redirPage=Map-popup", "_self"); }
      </script>
 </head>
@@ -57,26 +54,64 @@ if(!empty($NR_5)) { $nr_list = $nr_list . " | " . cellmapperLink($latitude,$long
 if(!empty($NR_6)) { $nr_list = $nr_list . " | " . cellmapperLink($latitude,$longitude,$cm_zoom,$carrier,"NR",$cm_mapType,$cm_groupTowers,$cm_showLabels,$cm_showLowAcc,$NR_6,$region_nr,"true"); }
 if (!is_null($lte_list) && !str_contains($lte_list, "|")) $lte_nb = " eNB";
 if (!is_null($nr_list) && !str_contains($nr_list, "|")) $nr_nb = " gNB";
+$plmnMap = [
+    "ATT" => "310410",
+    "Verizon" => "311480",
+    "T-Mobile" => "310260",
+    "Sprint" => "310120",
+    "Dish" => "313340"
+];
+$surro_plmn = $plmnMap[$carrier] ?? "0";
+include "../database/includes/widgets.php";
 ?>
 <!-- RAT SWAPPERINATOR -->
 <script>
+  let currentRat = <?= json_encode($carrier === "Dish" ? "NR" : "LTE") ?>;
+  const surroPlmn = <?= json_encode($surro_plmn) ?>;
+
+  const surroUrls = {
+    LTE: <?= json_encode($url_for_surro_desktop_lte ?? null) ?>,
+    NR: <?= json_encode($url_for_surro_desktop_nr ?? null) ?>,
+    fallback: <?= json_encode($surro_map ?? $url_for_surro_desktop ?? null) ?>
+  };
+
   function lteSwap() {
-    document.getElementById("NB_label").innerHTML = '<?= $carrier . $lte_nb?>';
-    document.getElementById("NB_container").innerHTML = '<?= $lte_list ?>';
-    document.getElementById('ratSwapButton').setAttribute('onclick','nrSwap()');
-    document.getElementById('ratSwapButton').setAttribute('value','View NR<?= $nr_nb?>');
+    currentRat = "LTE";
+    document.getElementById("NB_label").innerHTML = <?= json_encode($carrier . $lte_nb) ?>;
+    document.getElementById("NB_container").innerHTML = <?= json_encode($lte_list) ?>;
+    document.getElementById('ratSwapButton').setAttribute('onclick', 'nrSwap()');
+    document.getElementById('ratSwapButton').setAttribute('value', <?= json_encode('View NR' . $nr_nb) ?>);
   }
+
   function nrSwap() {
-    document.getElementById("NB_label").innerHTML = '<?= $carrier . $nr_nb?>';
-    document.getElementById("NB_container").innerHTML = '<?= $nr_list ?>';
-    document.getElementById('ratSwapButton').setAttribute('onclick','lteSwap()');
-    document.getElementById('ratSwapButton').setAttribute('value','View LTE<?= $lte_nb?>');
+    currentRat = "NR";
+    document.getElementById("NB_label").innerHTML = <?= json_encode($carrier . $nr_nb) ?>;
+    document.getElementById("NB_container").innerHTML = <?= json_encode($nr_list) ?>;
+    document.getElementById('ratSwapButton').setAttribute('onclick', 'lteSwap()');
+    document.getElementById('ratSwapButton').setAttribute('value', <?= json_encode('View LTE' . $lte_nb) ?>);
+  }
+
+  function openSurroDesktopLink() {
+    const baseUrl =
+      (currentRat === "LTE" ? surroUrls.LTE : surroUrls.NR) ??
+      surroUrls.LTE ??
+      surroUrls.NR ??
+      surroUrls.fallback;
+
+    if (!baseUrl) {
+      console.error("No Surro URL available.");
+      return;
+    }
+
+    const surroUrl = new URL(baseUrl);
+    surroUrl.searchParams.set("plmn", surroPlmn);
+    window.location.href = surroUrl.toString();
   }
 </script>
 <?php
 // Create links for sv_a/b/c/d, evidence_a/b/c, photo_a/b/c/d/e/f, misc a/b/c
 $map_popup_flag = "true";
-include __DIR__ . "/includes/edit/file_attach_link_gen.php";
+include __DIR__ . "/../database/includes/edit/file_attach_link_gen.php";
 $concealed_status = ($concealed == "true") ? "Concealed " : "Unconcealed ";
 $status_icon = ($status == "verified") ? "🟢" : "🔴";
 if (!empty($cellsite_type)) {
@@ -95,7 +130,7 @@ $url_for_cmgm = "https://cmgm.us/$id";
 <td colspan="2" class="label title" style="line-height: 30px;">
 <?php echo $status_icon . $concealed_status .  ucfirst($cellsite_type); ?>
 <div onclick="copyToClipboard('<?php echo $url_for_cmgm; ?>')" style="font-size: 1.2em; cursor: pointer; position: absolute; top: 2px; right: 6px;">📋</div>
-<div onclick="openDeleteLink()" style="font-size: 1.2em; cursor: pointer; position: absolute; top: 2px; left: 6px;">🗑️</div>
+<div onclick="openSurroDesktopLink()" style="font-size: 1.2em; cursor: pointer; position: absolute; top: 2px; left: 6px;">🌐</div>
 </td>
 </tr>
 </thead>
