@@ -1,21 +1,27 @@
-<?php ?> <script>
-$(function(){
-  <?php if(isMobile()) {?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  <?php if (isMobile()) { ?>
   function setupProgressiveFields(selectors) {
-    const fields = selectors.map(selector => $(selector));
+    const fields = selectors.map((selector) => document.querySelector(selector)).filter(Boolean);
+    if (!fields.length) return;
 
     function updateVisibility() {
       let highestPopulatedIndex = -1;
 
-      fields.forEach(($field, index) => {
-        if (String($field.val() ?? '').trim() !== '') highestPopulatedIndex = index;
+      fields.forEach((field, index) => {
+        if (field.value.trim() !== '') highestPopulatedIndex = index;
       });
 
       const highestVisibleIndex = Math.min(fields.length - 1, highestPopulatedIndex + 1);
-      fields.forEach(($field, index) => $field.toggle(index <= highestVisibleIndex));
+      fields.forEach((field, index) => {
+        field.style.display = index <= highestVisibleIndex ? '' : 'none';
+      });
     }
 
-    fields.forEach($field => $field.on('input change', updateVisibility));
+    fields.forEach((field) => {
+      field.addEventListener('input', updateVisibility);
+      field.addEventListener('change', updateVisibility);
+    });
     updateVisibility();
   }
 
@@ -23,73 +29,60 @@ $(function(){
   setupProgressiveFields(['#aerial_a', '#aerial_b', '#aerial_c']);
   setupProgressiveFields(['#ph_a', '#ph_b', '#ph_c', '#ph_d', '#ph_e', '#ph_f']);
   setupProgressiveFields(['#ex_a', '#ex_b', '#ex_c', '#ex_d', '#ex_e', '#ex_f']);
-
-  // Street View URLs
-  $('#sv_a').keyup(function() {  if ($(this).val().length == 0) {$('.sv_b').hide();} else {$('.sv_b').show();}}).keyup();
-  $('#sv_b').keyup(function() {  if ($(this).val().length == 0) {$('.sv_c').hide();} else {$('.sv_c').show();}}).keyup();
-  $('#sv_c').keyup(function() {  if ($(this).val().length == 0) {$('.sv_d').hide();} else {$('.sv_d').show();}}).keyup();
-  $('#sv_d').keyup(function() {  if ($(this).val().length == 0) {$('.sv_e').hide();} else {$('.sv_e').show();}}).keyup();
-  $('#sv_e').keyup(function() {  if ($(this).val().length == 0) {$('.sv_f').hide();} else {$('.sv_f').show();}}).keyup();
   <?php } ?>
-  $(document).ready(function() { $("#carrier").change()});
 
-    $("#carrier").change(function() {
-      var carrier = $(this).val();
-      if (carrier === "T-Mobile") {
-        $("#LTE_1").attr("placeholder", "2/66");
-        $("#LTE_2").attr("placeholder", "12/71");
-        $("#LTE_3").attr("placeholder", "41");
-        $("#NR_1").attr("placeholder", "n71/n25");
-        $("#NR_2").attr("placeholder", "n41");
-        $("#NR_3").attr("placeholder", "n25");
-      } 
-      else if (carrier === "ATT") {
-        $("#LTE_1").attr("placeholder", "LTE_1");
-        $("#LTE_2").attr("placeholder", "LTE_2");
-        $("#LTE_3").attr("placeholder", "LTE_3");
-        $("#NR_1").attr("placeholder", "NR_1");
-        $("#NR_2").attr("placeholder", "NR_2");
-        $("#NR_3").attr("placeholder", "NR_3");
-      } else {
-        $("#LTE_1").attr("placeholder", "LTE_1");
-        $("#LTE_2").attr("placeholder", "LTE_2");
-        $("#LTE_3").attr("placeholder", "LTE_3");
-        $("#NR_1").attr("placeholder", "NR_1");
-        $("#NR_2").attr("placeholder", "NR_2");
-        $("#NR_3").attr("placeholder", "NR_3");
+  // Street View: required date toggles (always) + progressive show/hide (mobile)
+  const isMobile = <?php echo isMobile() ? 'true' : 'false'; ?>;
+  const svLetters = ['a', 'b', 'c', 'd', 'e', 'f'];
+
+  svLetters.forEach((letter, i) => {
+    const svInput = document.getElementById(`sv_${letter}`);
+    if (!svInput) return;
+
+    const dateInput = document.getElementsByName(`sv_${letter}_date`)[0];
+    const nextGroup = (isMobile && i < svLetters.length - 1)
+      ? document.querySelectorAll(`.sv_${svLetters[i + 1]}`)
+      : [];
+
+    const syncSv = () => {
+      const hasValue = svInput.value.length > 0;
+      if (dateInput) dateInput.toggleAttribute('required', hasValue);
+      nextGroup.forEach((el) => {
+        el.style.display = hasValue ? '' : 'none';
+      });
+    };
+
+    svInput.addEventListener('keyup', syncSv);
+    syncSv();
+  });
+
+  // Carrier placeholders & Dish layout
+  const carrierSelect = document.getElementById('carrier');
+  if (carrierSelect) {
+    const updateCarrier = () => {
+      const carrier = carrierSelect.value;
+      const placeholders = carrier === 'T-Mobile'
+        ? { LTE_1: '2/66', LTE_2: '12/71', LTE_3: '41', NR_1: 'n71/n25', NR_2: 'n41', NR_3: 'n25' }
+        : { LTE_1: 'LTE_1', LTE_2: 'LTE_2', LTE_3: 'LTE_3', NR_1: 'NR_1', NR_2: 'NR_2', NR_3: 'NR_3' };
+
+      Object.entries(placeholders).forEach(([id, text]) => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('placeholder', text);
+      });
+
+      if (carrier === 'Dish') {
+        ['LTE_1', 'LTE_2', 'LTE_3', 'LTE_4', 'LTE_5', 'LTE_6', 'LTE_7', 'LTE_8', 'LTE_9', 'region_lte']
+          .forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+          });
+        ['NR_1', 'NR_2', 'NR_3'].forEach((id) => document.getElementById(id)?.classList.add('nr_cw_dish'));
+        document.getElementById('region_nr')?.classList.add('nr_region_dish');
       }
-      if (carrier === "Dish") {
-        $('#LTE_1, #LTE_2, #LTE_3, #LTE_4, #LTE_5, #LTE_6, #LTE_7, #LTE_8, #LTE_9, #region_lte').css("display", "none");
-        $('#NR_1, #NR_2, #NR_3').addClass("nr_cw_dish");
-        $('#region_nr').addClass("nr_region_dish");
-      }
-    });
+    };
 
-
-  $('#sv_a').keyup(function() {  if ($(this).val().length == 0) {document.getElementsByName("sv_a_date")[0].removeAttribute('required');} else {document.getElementsByName("sv_a_date")[0].setAttribute('required', "");}}).keyup();
-  $('#sv_b').keyup(function() {  if ($(this).val().length == 0) {document.getElementsByName("sv_b_date")[0].removeAttribute('required');} else {document.getElementsByName("sv_b_date")[0].setAttribute('required', "");}}).keyup();
-  $('#sv_c').keyup(function() {  if ($(this).val().length == 0) {document.getElementsByName("sv_c_date")[0].removeAttribute('required');} else {document.getElementsByName("sv_c_date")[0].setAttribute('required', "");}}).keyup();
-  $('#sv_d').keyup(function() {  if ($(this).val().length == 0) {document.getElementsByName("sv_d_date")[0].removeAttribute('required');} else {document.getElementsByName("sv_d_date")[0].setAttribute('required', "");}}).keyup();
-  $('#sv_e').keyup(function() {  if ($(this).val().length == 0) {document.getElementsByName("sv_e_date")[0].removeAttribute('required');} else {document.getElementsByName("sv_e_date")[0].setAttribute('required', "");}}).keyup();
-  $('#sv_f').keyup(function() {  if ($(this).val().length == 0) {document.getElementsByName("sv_f_date")[0].removeAttribute('required');} else {document.getElementsByName("sv_f_date")[0].setAttribute('required', "");}}).keyup();
-
-   /*
-  // Street View URLs
-  var lte_2 = $('#lte_2').val();
-  var lte_3 = $('#lte_3').val();
-  var lte_4 = $('#lte_4').val();
-  var lte_5 = $('#lte_5').val();
-  var lte_6 = $('#lte_6').val();
-
-
-  $('#lte_2').keyup(function() {  if ($('#lte_2').val() != content) {document.getElementsByName("")[0].setAttribute('required', "");
-  $('#lte_3').keyup(function() {  if ($('#lte_3').val() != content) {document.getElementsByName("")[0].setAttribute('required', "");
-  $('#lte_4').keyup(function() {  if ($('#lte_4').val() != content) {document.getElementsByName("")[0].setAttribute('required', "");
-  $('#lte_5').keyup(function() {  if ($('#lte_5').val() != content) {document.getElementsByName("")[0].setAttribute('required', "");
-  $('#lte_6').keyup(function() {  if ($('#lte_6').val() != content) {document.getElementsByName("")[0].setAttribute('required', "");
-
-  $('#nr_1').keyup(function() {  if ($(this).val().length == 0) {$('.sv_f').hide();} else {$('.sv_f').show();}}).keyup();
-  $('#nr_2').keyup(function() {  if ($(this).val().length == 0) {$('.sv_f').hide();} else {$('.sv_f').show();}}).keyup(); */
-
+    carrierSelect.addEventListener('change', updateCarrier);
+    updateCarrier();
+  }
 });
 </script>

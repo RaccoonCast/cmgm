@@ -48,23 +48,12 @@
             }
         ?>
     </select>
-
-    <?php
-      if (@$carrier == "Unknown") { $cm_carrier = @$default_carrier; } else { $cm_carrier = @$carrier; }
-      include "$SITE_ROOT/includes/misc-functions/cm_linkgen.php";
-    if (!empty($latitude) && !empty($longitude)) $cellmapper_link_lte = cellmapperLink($latitude,$longitude,$cm_zoom,$cm_carrier,"LTE",$cm_mapType,$cm_groupTowers,$cm_showLabels,$cm_showLowAcc,@$LTE_1,@$region_lte);
-      if (!empty($latitude) && !empty($longitude)) $cellmapper_link_nr = cellmapperLink($latitude,$longitude,$cm_zoom,$cm_carrier,"NR",$cm_mapType,$cm_groupTowers,$cm_showLabels,$cm_showLowAcc,@$NR_1,@$region_nr);
-      if (isset($carrier)) $cmgm_map_search = $domain_with_http . "/api/cmgm/getTowersV2.php?latitude=" . $latitude . "&longitude=" . $longitude . "&carrier=" . $carrier . "&limit=5"
-    ?>
     <label class="lte_nr_label" for="LTE_1">
-      <?php
-      echo (isset($carrier)) ? '<a target="_blank" href="'.$cellmapper_link_lte.'">LTE</a>/<a target="_blank" href="'.$cellmapper_link_nr.'">NR</a> ' : "LTE/NR ";
-      echo (isset($carrier)) ? '<a target="_blank" href="'.@$cmgm_map_search.'">IDs</a>' : " IDs"
-      ?>
+      <?= (isset($carrier)) ? '<a target="_blank" href="'.$cellmapper_link_lte.'">LTE</a>/<a target="_blank" href="'.$cellmapper_link_nr.'">NR</a> ' : "LTE/NR "; ?>
       <span class="floatright"><?php include "json/lte.php"; include "json/nr.php"; ?></span>
     </label><?php
 
-     if ($isMobile =="true") { ?><br><?php } ?>
+     if ($isMobile) { ?><br><?php } ?>
 
     <input type="number" class="lte_cw" inputmode="numeric" maxlength="9" pattern="[0-9]*" id="LTE_1" value="<?php echo @$LTE_1?>" placeholder="LTE_1" name="LTE_1">
     <input type="number" class="lte_cw" inputmode="numeric" maxlength="9" pattern="[0-9]*" id="LTE_2" value="<?php echo @$LTE_2?>" placeholder="LTE_2" name="LTE_2">
@@ -85,7 +74,7 @@
     <input type="number" class="nr_cw" inputmode="numeric" maxlength="10" pattern="[0-9]*" id="NR_6" value="<?php echo @$NR_6?>" placeholder="NR_6" name="NR_6">
     <?php } ?>
 
-    <label class="pci_label" for="PCI_1">Region / PCIs</label><?php if ($isMobile =="true") { ?><br><?php } ?><?php if (!isMobile()) { ?><input
+    <label class="pci_label" for="PCI_1">Region / PCIs</label><?php if ($isMobile) { ?><br><?php } ?><?php if (!isMobile()) { ?><input
     type="number" class="region_cw" id="region_lte" maxlength="8" value="<?php echo @$region_lte?>" placeholder="REGION_LTE" name="region_lte"><?php } ?><input
     type="number" class="region_cw" id="region_nr" maxlength="8" value="<?php echo @$region_nr?>" placeholder="REGION_NR" name="region_nr">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_1" value="<?php echo @$PCI_1?>" placeholder="PCI_1" name="PCI_1">
@@ -95,7 +84,7 @@
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_5" value="<?php echo @$PCI_5?>" placeholder="PCI_5" name="PCI_5">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_6" value="<?php echo @$PCI_6?>" placeholder="PCI_6" name="PCI_6">
     <?php if (!isMobile()) include __DIR__ . '/nr_4_to_6.php'; ?>
-    <?php if(!isMobile()) {?><label class="pci_label" for="PCI_1">PCIs <input type="button" onclick="$('.pci_cw').val('')" value="Empty Fields"></label><?php } ?>
+    <?php if(!isMobile()) {?><label class="pci_label" for="PCI_1">PCIs <input type="button" onclick="document.querySelectorAll('.pci_cw').forEach(el => el.value = '')" value="Empty Fields"></label><?php } ?>
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_7" value="<?php echo @$PCI_7?>" placeholder="PCI_7" name="PCI_7">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_8" value="<?php echo @$PCI_8?>" placeholder="PCI_8" name="PCI_8">
     <input type="number" class="pci_cw" inputmode="numeric" pattern="[0-9]*" id="PCI_9" value="<?php echo @$PCI_9?>" placeholder="PCI_9" name="PCI_9">
@@ -124,7 +113,6 @@
 
     <?php
     // value fill-in
-
     if (!empty($other_user_map_primary)) { $tmp_other_user_map_primary = $other_user_map_primary; } else { $tmp_other_user_map_primary = "false"; $tmp_idparam_4 = "true"; }
     ?>
     <label class="id_params_label">Multi ID Parameters</label><select id="pcismatch" title="eNBs/gNBs all share the same PCIs" class="id_params_cw" name="pci_match">
@@ -143,12 +131,10 @@
     <option data-display="Sectors match: false" value="false">false</option>
     <option data-display="Sectors match: partial" value="partial">partial</option>
   </select><div class="mobile-coordinate-row"><select id="primaryalreadylocated" class="id_params_cw <?php if (isset($tmp_idparam_4)) echo 'warning2';?>"  title="Primary eNB was already located by someone else" name="other_user_map_primary">
-    <option style="display: none" value="<?php echo @$tmp_other_user_map_primary;?>" <selected>Other user map primary: <?php echo @$tmp_other_user_map_primary;?></option>
+    <option style="display: none" value="<?php echo @$tmp_other_user_map_primary;?>" selected>Other user map primary: <?php echo @$tmp_other_user_map_primary;?></option>
     <option data-display="Other user map primary: true" value="true">true</option>
     <option data-display="Other user map primary: false" value="false">false</option>
     </select>
-
-    <script src="../js/edit.js"></script>
 
     <?php require_once __DIR__ . '/latLongMod/locationActions.php'; ?>
     <label class="latitude_longitude_label"><?php renderLocationActions($locationActions, 'desktop'); ?></label><input
@@ -167,7 +153,7 @@
     type="text" autocomplete="one-time-code" title="Street View date for STREET_VIEW_B" class="inline-block sv_date_cw sv_b" name="sv_b_date" placeholder="DATE" value="<?php echo @$sv_b_date ?>"><input
     type="text" autocomplete="one-time-code" id="sv_c" class="inline-block sv_cw sv_c" name="sv_c" placeholder="STREET_VIEW_C" value="<?php if (isset($sv_c)) echo str_replace("https://", "",@$sv_c); ?>"><input
     type="text" autocomplete="one-time-code" title="Street View date for STREET_VIEW_C" class="inline-block sv_date_cw sv_c" name="sv_c_date" placeholder="DATE" value="<?php echo @$sv_c_date ?>">
-    <?php if($isMobile == "false") {?><div style="display: inline-block" class="sv_label"><label class="sv1_label" title="Street View does not show the most recent antenna/radio change or carrier colocation/conversion/etc.&#10;This only applies to sites with antennas that aren't concealed."><input type="hidden" name="old_street_view" value="false"><input
+    <?php if(!$isMobile) {?><div style="display: inline-block" class="sv_label"><label class="sv1_label" title="Street View does not show the most recent antenna/radio change or carrier colocation/conversion/etc.&#10;This only applies to sites with antennas that aren't concealed."><input type="hidden" name="old_street_view" value="false"><input
     type="checkbox" name="old_street_view" value="true" <?php if(@$old_street_view == "true") echo "checked";?>>Old SV</label><label class="sv2_label" class="floatright"><?php echo @$sv_linklabel_b; ?></label></div><?php } ?><input
     type="text" autocomplete="one-time-code" id="sv_d" class="inline-block sv_cw sv_d" name="sv_d" placeholder="STREET_VIEW_D" value="<?php if (isset($sv_d)) echo str_replace("https://", "",@$sv_d); ?>"><input
     type="text" autocomplete="one-time-code" title="Street View date for STREET_VIEW_D" class="inline-block sv_date_cw sv_d" name="sv_d_date" placeholder="DATE" value="<?php echo @$sv_d_date ?>"><input
@@ -185,7 +171,7 @@
     if (!empty($split_sector)) { $tmp_split_sector = $split_sector; } else { $tmp_split_sector = "false"; $tmp_misc_4 = "true";}
     if (!empty($special_setup)) { $tmp_special_setup = $special_setup; } else { $tmp_special_setup = "false"; $tmp_misc_5 = "true";}
     ?>
-    <div class="mobile-misc-grid"><label class="misc_label" for="cm-pin-sep"> <span class="floatright-desktop"><?php if (!isMobile() && ($userID != "guest")) {  include "latLongMod/lte.php"; include "latLongMod/nr.php"; include "latLongMod/ltenrbuttons.php"; }?></span></label><select id="cm-pin-sep" class="misc_cw<?php if (isset($tmp_misc_1)) echo ' warning2';?>" title="How far separated the pins are on CellMapper.net" name="cm_pin_distance">
+    <div class="mobile-misc-grid"><label class="misc_label" for="cm-pin-sep"><span class="floatright-desktop"><?php if (!isMobile() && ($userID != "guest")) {  include "latLongMod/lte.php"; include "latLongMod/nr.php"; include "latLongMod/ltenrbuttons.php"; }?></span></label><select id="cm-pin-sep" class="misc_cw<?php if (isset($tmp_misc_1)) echo ' warning2';?>" title="How far separated the pins are on CellMapper.net" name="cm_pin_distance">
     <option style="display: none" value="<?php echo @$tmp_cm_pin_distance ?>" selected>CM Pin Distance: <?php echo @$tmp_cm_pin_distance ?></option>
     <option value="0.3x">0.3x</option>
     <option value="0.5x">0.5x</option>
@@ -216,15 +202,15 @@
     <option disabled value="">---</option>
     <option value="2-sector">2-sector</option>
     <option value="2-sector + 1">2-sector + 1</option>
-    <option value="2-sector + 1">2-sector + 2</option>
+    <option value="2-sector + 2">2-sector + 2</option>
     <option disabled value="">---</option>
     <option value="3-sector">3-sector</option>
     <option value="3-sector + 1">3-sector + 1</option>
-    <option value="3-sector + 1">3-sector + 2</option>
+    <option value="3-sector + 2">3-sector + 2</option>
     <option disabled value="">---</option>
     <option value="4-sector">4-sector</option>
     <option value="4-sector + 1">4-sector + 1</option>
-    <option value="4-sector + 1">4-sector + 2</option>
+    <option value="4-sector + 2">4-sector + 2</option>
     <option disabled value="">---</option>
     <option value="custom">Custom...</option>
   </select><select class="misc_cw<?php if (isset($tmp_misc_4)) echo ' warning2';?>" title="Are there any antennas that emit two (or more) sectors" name="split_sector">
@@ -244,8 +230,8 @@
     <?php
     $containerClass = ($cmgm_edit_history_compact == "true") ? 'flex' : '';
     $notesClass = 'notes' . (($cmgm_edit_history_compact == "true") ? ' notes_compact' : '');
-    $notesRows = ($isMobile == "true") ? 6 : 10;
-    $notesCols = ($isMobile == "true") ? 50 : 120;
+    $notesRows = ($isMobile) ? 6 : 10;
+    $notesCols = ($isMobile) ? 50 : 120;
     ?>
     <div class="<?php echo $containerClass; ?>">
     <textarea rows="<?php echo $notesRows; ?>" cols="<?php echo $notesCols; ?>" class="<?php echo $notesClass; ?>" placeholder="Notes" name="notes"><?php echo @$notes; ?></textarea>
@@ -271,7 +257,7 @@
     type="text" id="ph_a" class="photo_cw" name="photo_a" placeholder="PHOTO_A" value="<?php echo isset($photo_a) ? rawurldecode($photo_a) : '' ?>"><input
     type="text" id="ph_b" class="photo_cw" name="photo_b" placeholder="PHOTO_B" value="<?php echo isset($photo_b) ? rawurldecode($photo_b) : '' ?>"><input
     type="text" id="ph_c" class="photo_cw" name="photo_c" placeholder="PHOTO_C" value="<?php echo isset($photo_c) ? rawurldecode($photo_c) : '' ?>">
-    <?php if(isset($isMobile) && $isMobile == "false") {?><label class="photo_label">Photos <span class="floatright"><?php echo isset($photo_link_linklabel_b) ? $photo_link_linklabel_b : ''; ?></span></label><?php } ?><input
+    <?php if(!$isMobile) {?><label class="photo_label">Photos <span class="floatright"><?php echo isset($photo_link_linklabel_b) ? $photo_link_linklabel_b : ''; ?></span></label><?php } ?><input
     type="text" id="ph_d" class="photo_cw" name="photo_d" placeholder="PHOTO_D" value="<?php echo isset($photo_d) ? rawurldecode($photo_d) : '' ?>"><input
     type="text" id="ph_e" class="photo_cw" name="photo_e" placeholder="PHOTO_E" value="<?php echo isset($photo_e) ? rawurldecode($photo_e) : '' ?>"><input
     type="text" id="ph_f" class="photo_cw" name="photo_f" placeholder="PHOTO_F" value="<?php echo isset($photo_f) ? rawurldecode($photo_f) : '' ?>">
@@ -280,7 +266,7 @@
     type="text" id="ex_a" class="extra_cw" name="extra_a" placeholder="EXTRA_A" value="<?php echo isset($extra_a) ? rawurldecode($extra_a) : '' ?>"><input
     type="text" id="ex_b" class="extra_cw" name="extra_b" placeholder="EXTRA_B" value="<?php echo isset($extra_b) ? rawurldecode($extra_b) : '' ?>"><input
     type="text" id="ex_c" class="extra_cw" name="extra_c" placeholder="EXTRA_C" value="<?php echo isset($extra_c) ? rawurldecode($extra_c) : '' ?>">
-    <?php if(isset($isMobile) && $isMobile == "false") {?><label class="extra_label">Extras <span class="floatright"><?php echo isset($extra_linklabel_b) ? $extra_linklabel_b : ''; ?></span></label><?php } ?><input
+    <?php if(!$isMobile) {?><label class="extra_label">Extras <span class="floatright"><?php echo isset($extra_linklabel_b) ? $extra_linklabel_b : ''; ?></span></label><?php } ?><input
     type="text" id="ex_d" class="extra_cw" name="extra_d" placeholder="EXTRA_D" value="<?php echo isset($extra_d) ? rawurldecode($extra_d) : '' ?>"><input
     type="text" id="ex_e" class="extra_cw" name="extra_e" placeholder="EXTRA_E" value="<?php echo isset($extra_e) ? rawurldecode($extra_e) : '' ?>"><input
     type="text" id="ex_f" class="extra_cw" name="extra_f" placeholder="EXTRA_F" value="<?php echo isset($extra_f) ? rawurldecode($extra_f) : '' ?>">
@@ -328,12 +314,12 @@
     type="number" class="evidence_scores_cw evidence_score" name="evidence_score" value="<?php include "../includes/functions/calculateEV-math.php"; echo $ev;?>" readonly>
   </div>
   <?php if (!empty($latitude)) include "includes/edit/mapWithPin.php"; ?>
-    <?php if ($cmgm_edit_hide_edit_history == "false" && $cmgm_edit_history_compact == "false") if ($isMobile !="true") { ?>
+    <?php if ($cmgm_edit_hide_edit_history == "false" && $cmgm_edit_history_compact == "false") if (!$isMobile) { ?>
     <textarea rows="<?php echo $notesRows; ?>" cols="<?php echo $notesCols; ?>" class="edit_history" placeholder="Edit History: " name="edit_history" readonly><?php echo @$edit_history; ?></textarea><?php } else { ?>
     <textarea rows="<?php echo $notesRows; ?>" cols="<?php echo $notesCols; ?>" class="edit_history" placeholder="Edit History: " name="edit_history" readonly><?php echo @$edit_history; ?></textarea><br> <?php } ?>
     </div>
     <?php if (isset($new)) { $submit_label = "Create";} else {$submit_label = "Save";}  ?>
 <?php if (!isset($delete) && $padlock == "false") { ?><input style="margin-bottom: 0.35cm" name="edittag" type="submit" class="sb cmgm-btn" value="<?php echo $submit_label?>"><?php }
 if (@$padlock == "true") echo '</fieldset>'; ?>
-
+  <script src="../js/edit.js" defer></script>
 </form>

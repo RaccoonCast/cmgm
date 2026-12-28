@@ -39,12 +39,12 @@ if (!function_exists('css')) {
 }
 
 if (str_contains($_SERVER["SCRIPT_FILENAME"], 'Edit.php') && isset($cmgm_edit_panel1_width) && isset($cmgm_edit_panel2_width)) {
-  echo '<style>:root {--cmgm_edit_panel1_width: '.$cmgm_edit_panel1_width-0.02.'%; }</style>' . PHP_EOL;
-  echo '<style>:root {--cmgm_edit_panel2_width: '.$cmgm_edit_panel2_width-0.02.'%; }</style>' . PHP_EOL; 
+  echo '<style>:root {--cmgm_edit_panel1_width: '.$cmgm_edit_panel1_width-0.005.'%; }</style>' . PHP_EOL;
+  echo '<style>:root {--cmgm_edit_panel2_width: '.$cmgm_edit_panel2_width-0.005.'%; }</style>' . PHP_EOL; 
 }
 
 // Use Mobile CSS if on Mobile and use Desktop if on Desktop (OBVSLY)
-if(isMobile()){
+if(isMobile() && !isset($_GET['mini'])){
   css("mobile-".$theme,$filename_for_css);
   css($theme,$filename_for_css);
   css("mobile",$filename_for_css);

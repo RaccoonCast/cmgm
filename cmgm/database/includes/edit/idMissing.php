@@ -8,10 +8,6 @@ if (isset($_GET['carrier'])) $carrier = preg_replace('/[^a-zA-Z-]/', '', $_GET['
 include "includes/DB-filter-get.php";
 
 if (!empty($q)) {
-  // Prev / Next buttons, easy redirects.
-  if (@$back_num < 3 & isset($back_num)) redir("Edit.php?id=" . --$id . "&back=" . ++$back_num . "&nolocsearch","0"); // back
-  if (@$next_num < 3 & isset($next_num)) redir("Edit.php?id=" . ++$id . "&next=" . ++$next_num . "&nolocsearch","0"); // next
-
   // Search database for a LTE or NR nodeB that matches the search query, if found, redirect to that ID. (this is neccesary for CMGM Home -> Search box 81000 -> #318)
   $q_trim = preg_replace('/\s+/', '', $q); // remove spaces
   if ((!empty($q_trim) && is_numeric($q_trim)) OR $q_trim == "latest") {

@@ -19,6 +19,8 @@ window.onbeforeunload = () => {
 };
 
 // Disable listener for form submission
-$(document).on('submit', 'form', function (event) {
-    window.onbeforeunload = null;
+document.addEventListener('submit', (event) => {
+    if (event.target.matches('form')) {
+        window.onbeforeunload = null;
+    }
 });

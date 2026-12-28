@@ -22,9 +22,9 @@ function isMobile() {
   );
 }
 if(isMobile()) {
-  $isMobile = "true";
+  $isMobile = true;
 } else {
-  $isMobile = "false";
+  $isMobile = false;
 }
 function set_safe_cookie(string $name, $value, array $options = []): bool
 {

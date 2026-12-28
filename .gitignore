@@ -27,3 +27,4 @@ dev-router.php
 surro-client/node_modules
 php/ext/surro_php_bridge.dll
 php-old/
+php/cacert.pem
