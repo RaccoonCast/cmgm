@@ -204,7 +204,7 @@ select option {
    but this handles custom tooltip elements */
 div[class*="tooltip"],
 span[class*="tooltip"] {
-  background-color: #FFFFE1 !important; /* Classic Win32 tooltip yellow */
+  /* background-color: #FFFFE1 !important; Classic Win32 tooltip yellow */
   color: #000000 !important;
   border: 1px solid #000000 !important;
   font-family: "MS Sans Serif", "Tahoma", sans-serif !important;
