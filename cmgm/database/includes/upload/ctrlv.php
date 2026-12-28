@@ -1,4 +1,5 @@
 <?php
+ini_set("memory_limit", "512M");
 $type = $_POST['type'];
 $siteroot = $_SERVER['DOCUMENT_ROOT'];
 if (strtoupper(substr(PHP_OS, 0, 3))) {
