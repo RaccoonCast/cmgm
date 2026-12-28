@@ -21,43 +21,8 @@ img[src*="/dist/images/marker-icon"] {
   pointer-events: none !important;
 }
 
-/* Poly info button */
-/* #polyInfoButton {
-      position: absolute;
-      top: 79px;
-} */
-
-.poly-info-control {
-  background-color: white;
-  width: 30px;
-  height: 30px;
-  line-height: 30px;
-  color: black;
-  text-align: center;
-  cursor: pointer;
-  user-select: none;
-}
-.leaflet-added-button {
-  margin-top: 5px !important;
-}
 #polyMapButton {
   top: auto !important;
-}
-.leaflet-control > a:hover {
-  text-decoration: none;
-}
-.poly-info-control > a:hover {
-  color: #8ab4f8;
-  text-decoration: underline;
-}
-
-.dropdown-content {
-  display: none;
-  position: absolute;
-  background: #eee;
-  border-radius: 0.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  white-space: nowrap;
 }
 
 .dropdown-content.show {

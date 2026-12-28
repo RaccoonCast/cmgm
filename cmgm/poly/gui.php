@@ -23,13 +23,7 @@ if ($result && $result->num_rows > 0) {
 }
 
 // --- 2. ENHANCE DATA WITH PRE-CALCULATED LINKS & FORMATTING ---
-$plmnTranslations = json_decode(file_get_contents('translations.json'), true);
-$plmnMap = [];
-if ($plmnTranslations) {
-    foreach ($plmnTranslations as $item) {
-        $plmnMap[$item['plmn']] = $item['name'];
-    }
-}
+$plmnMap = json_decode(file_get_contents('translations.json'), true) ?? [];
 
 foreach ($validRows as &$row) {
     $item_plmn = $row['plmn'];

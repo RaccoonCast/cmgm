@@ -1,0 +1,40 @@
+
+.poly-info-control {
+  background-color: white;
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+  color: black;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+.leaflet-added-button {
+  margin-top: 5px !important;
+}
+.leaflet-control > a:hover {
+  text-decoration: none;
+}
+.poly-info-control > a:hover {
+  color: #8ab4f8;
+  text-decoration: underline;
+}
+
+.dropdown-content {
+  display: none;
+  position: absolute;
+  background: #eee;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+  z-index: 10000;
+}
+
+.dropdown-content.show {
+  display: block;
+}
+
+#polyInfoButton_content table {
+ color: black;
+ text-align: center;
+}

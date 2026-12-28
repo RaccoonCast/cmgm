@@ -1,0 +1,17 @@
+button,
+#towerTypeCellMapperLink {
+ border: 1px solid #2D2C2C!important;  /* really dark black border */
+ background-color: #111111; /* background color for inputs */
+ color: #FAFAFA; /* text color for inputs */
+}
+.poly-modal-overlay {
+    background-color: rgba(0, 0, 0, 0.25);
+}
+
+.poly-modal {
+    background-color: #C0C0C0F2;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55); 
+}
+#map {
+  background-color: #fff;
+}

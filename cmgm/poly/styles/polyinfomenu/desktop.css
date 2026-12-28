@@ -1,0 +1,9 @@
+#polyInfoButton_content table td {
+  padding: 0px 10px 0px 10px;
+}
+#polyInfoButton_content table th {
+  padding: 0px 5px 2px 5px;
+}
+.dropdown-content {
+  padding: 1rem;
+}

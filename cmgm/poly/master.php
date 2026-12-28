@@ -50,7 +50,8 @@ foreach ($formData as $index => $data) {
     $cellList = isset($data['cellList']) && preg_match('/^\d+([,.]\d+)*$/', $data['cellList']) ? preg_split('/[,.]/', $data['cellList']) : null;
     $plmn = preg_match('/^\d{6}$/', $data['plmn']) ? $data['plmn'] : error('Invalid PLMN.');
     $tac = isset($data['tac']) && preg_match('/^\d{1,10}$/', $data['tac']) ? $data['tac'] : null; 
-    $cellList_depri = isset($data['cellListDepri']) && preg_match('/^\d+(,\d+)*$/', $data['cellListDepri']) ? explode(',', $data['cellListDepri']) : null;
+    $data['cellListDepri'] = trim($data['cellListDepri'] ?? '') ?: (empty($data['cellList']) ? '-' : '');
+    $cellList_depri = preg_match('/^\d+(,\d+)*$/', $data['cellListDepri']) ? explode(',', $data['cellListDepri']) : null;
     if (isset($data['cellListDepri']) && $data['cellListDepri'] == '-') {
        if ($rat == "LTE") {
         if ($plmn == 310260 || $plmn == 311490) $cellList_depri = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,31,32,33,34,35,36,41,42,43,44,45,46,47,48,49,50,51,52,53,54,61,62,63,64,65,66,104,105,106,107,111,112,113,114,131,132,133,134,135,136,141,142,143,144,145,146,171,172,173,174,241,242,243,244];
@@ -64,9 +65,10 @@ foreach ($formData as $index => $data) {
        }
     }
     // if * is set as depri cells, get all cells from 1 to 255, in addition if - was set but failed to find valid plmn, use 1 to 255 as well. 
-    if (isset($data['cellListDepri']) && ($data['cellListDepri'] == '*' || is_null($cellList_depri))) { 
-        $cellList_depri = range(0, 255);
+    if (isset($data['cellListDepri']) && ( $data['cellListDepri'] == '*' || ($data['cellListDepri'] == '-' && !isset($cellList_depri)))) {
+         $cellList_depri = range(0, 255); 
     }
+
  
     // Set base calculation for cellId
     $base = 0;
@@ -302,11 +304,11 @@ if (count($curlHandles_goog) > 0 || count($curlHandles_appl) > 0) {
         $is_exact_location_sql_bit = $is_exact_location ? 1 : 0;
 
         // Update database
-        $sqlInsert = "INSERT INTO local_poly_beta (plmn, cell, cell_id, enb, tac, rat, latitude, longitude, reach, score, is_exact_location, accuracyMiles, provider_source, date_of_info, coords)
-                      VALUES ('$plmn', '$cellNumber', '$cellGid', '$eNB', '$tac', '$rat', $lat, $lng, $reach, $score, $is_exact_location_sql_bit, '$accuracyMiles', 'Surro', '$reqDate', ST_SRID(POINT(COALESCE($lng, 0.0), COALESCE($lat, 0.0)), 4326))
-                      ON DUPLICATE KEY UPDATE tac = '$tac', latitude = $lat, longitude = $lng, reach = $reach, score = $score, is_exact_location = $is_exact_location_sql_bit, accuracyMiles = '$accuracyMiles', provider_source = 'Surro', date_of_info = '$reqDate', coords = ST_SRID(POINT(COALESCE($lng, 0.0), COALESCE($lat, 0.0)), 4326)";
+        $sqlInsert = "INSERT INTO local_poly_beta (plmn, cell, cell_id, enb, tac, active_tac, rat, latitude, longitude, reach, score, is_exact_location, accuracyMiles, provider_source, date_of_info, date_of_last_seen, coords)
+                      VALUES ('$plmn', '$cellNumber', '$cellGid', '$eNB', '$tac', '$tac', '$rat', $lat, $lng, $reach, $score, $is_exact_location_sql_bit, '$accuracyMiles', 'Surro', '$reqDate', '$reqDate', ST_SRID(POINT(COALESCE($lng, 0.0), COALESCE($lat, 0.0)), 4326))
+                      ON DUPLICATE KEY UPDATE tac = '$tac', active_tac = '$tac', latitude = $lat, longitude = $lng, reach = $reach, score = $score, is_exact_location = $is_exact_location_sql_bit, accuracyMiles = '$accuracyMiles', provider_source = 'Surro', date_of_info = '$reqDate', date_of_last_seen = '$reqDate', coords = ST_SRID(POINT(COALESCE($lng, 0.0), COALESCE($lat, 0.0)), 4326)";
         $conn->query($sqlInsert);
-    }
+        }
 
     // Execute remaining Google lookups
     if (!isset($_GET['blockGoogle'])) {

@@ -162,9 +162,9 @@ document
     await handleMakeRequest(e);
   });
 
-// Listen for enter button pressed
-document.addEventListener("keypress", async (e) => {
-  if (e.key == "Enter" || e.keyCode == 13) {
+// Listen for enter button pressed *OR* Shift+Y.
+document.addEventListener("keydown", async (e) => {
+  if (e.key === "Enter" || (e.ctrlKey && e.key.toLowerCase() === "y")) {
     e.preventDefault();
     await handleMakeRequest(e);
   }

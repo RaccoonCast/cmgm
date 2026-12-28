@@ -65,7 +65,7 @@ button,
     border: 1px solid #999;
     border-radius: 4px;
     padding: 4px 0;
-    z-index: 10000;
+    z-index: 9500;
     box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.4);
     min-width: 180px;
 }
@@ -200,20 +200,31 @@ button,
         grid-template-columns: 1fr;
     }
 }
-/* Highlights the target eNB label in bright yellow */
-.target-enb-highlight,.target-enb-yellow {
-    background-color: #FFFECE !important;
-}
-.leaflet-tooltip-bottom.target-enb-highlight::before,.leaflet-tooltip-bottom.target-enb-yellow::before  {
-       border-bottom-color: #FFFECE !important;
+/* Accent color highlight */
+.target-enb-highlight {
+    background-color: #ffcccc !important;
 }
 
-/* Highlights the target eNB label in green */
+.leaflet-tooltip-bottom.target-enb-highlight::before {
+    border-bottom-color: #ffcccc !important;
+}
+
+/* Yellow highlight */
+.target-enb-yellow {
+    background-color: #FFFECE !important;
+}
+
+.leaflet-tooltip-bottom.target-enb-yellow::before {
+    border-bottom-color: #FFFECE !important;
+}
+
+/* Green highlight */
 .target-enb-green {
     background-color: #D0E8D2 !important;
 }
+
 .leaflet-tooltip-bottom.target-enb-green::before {
-     border-bottom-color: #D0E8D2 !important;
+    border-bottom-color: #D0E8D2 !important;
 }
 
 .tower-label {
