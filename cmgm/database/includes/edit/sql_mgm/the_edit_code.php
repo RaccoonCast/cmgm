@@ -40,7 +40,7 @@ if (isset($_POST['edittag'])) {
             if (in_array($key, $fieldsToReplace) && substr($value, 0, 1) === '$') {
                 $value = 'https://siteportal.calepa.ca.gov/nsite/map/results/summary/' . substr($value, 1);
             }elseif (in_array($key, $fieldsToReplace) && preg_match('/^mw\d+\s*$/', $value)) {
-                $value = '[https://wireless2.fcc.gov/UlsApp/UlsSearch/licenseLocSum.jsp?licKey=](https://wireless2.fcc.gov/UlsApp/UlsSearch/licenseLocSum.jsp?licKey=)' . substr(trim($value), 2);
+                $value = 'https://wireless2.fcc.gov/UlsApp/UlsSearch/licenseLocSum.jsp?licKey=' . substr(trim($value), 2);
             } elseif (in_array($key, $fieldsToReplace) && substr($value, 0, 1) === '$') {
                 $value = 'https://web.archive.org/web/' . substr($value, 1);
             } elseif (in_array($key, $fieldsToReplace) && substr($value, 0, 22) === 'https://canon.cmgm.us/') {
