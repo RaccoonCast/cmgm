@@ -42,6 +42,7 @@ if ($goto_page == "Upload") $goto_page_URL = "https://upload.cmgm.us";
 if ($goto_page == "Settings") $goto_page_URL = "settings/";
 if ($goto_page == "AntennaSearch") return "http://www.antennasearch.com/HTML/search/search.php?address=$latitude,$longitude";
 if ($goto_page == "Bird's Eye") return "https://www.bing.com/maps?dir=0&lvl=22&cp=$latitude~$longitude&style=b";
+if ($goto_page == "Apple Maps") return "https://maps.apple.com/search?map=satellite&center=$latitude,$longitude&span=0.000900%2C0.000900";
 // if ($goto_page == "Cell Map") return "https://cmgm.us/poly/map.php?latitude=$latitude&longitude=$longitude&zoom=16&plmn=$plmn_settings&rat=LTE";
 if ($goto_page == "Poly Map") return "https://cmgm.us/poly/Map.php?latitude=$latitude&longitude=$longitude&zoom=16&plmn=$plmn_settings&rat=LTE";
 
