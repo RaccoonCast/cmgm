@@ -84,7 +84,7 @@ include "functions.php";?>
         type="button" style="color:#5695F6" name="goto" class="cmgm-btn sb w-050 usr_btns" onclick="redir('<?= function_goto($user_data, "Street View") ?>');" value="Street View"><input
         type="button" style="color:#5695F6" name="goto" class="cmgm-btn sb w-050 usr_btns" onclick="redir('<?= function_goto($user_data, "Google Maps") ?>');" value="Google Maps"><input
         type="button" style="color:#FFA500" name="goto" class="cmgm-btn sb w-050 usr_btns" onclick="redir('<?= function_goto($user_data, "Look Around") ?>');" value="Look Around"><input
-        type="button" style="color:#FFA500" name="goto" class="cmgm-btn sb w-050 usr_btns" onclick="redir('<?= function_goto($user_data, "Bird's Eye") ?>');" value="Bird's Eye"><input
+        type="button" style="color:#FFA500" name="goto" class="cmgm-btn sb w-050 usr_btns" onclick="redir('<?= function_goto($user_data, "Apple Maps") ?>');" value="Apple Maps"><input
         type="button" style="color:#f731f7" name="goto" class="cmgm-btn sb w-033 usr_btns" onclick="redir('<?= function_goto($user_data, "Search") ?>');" value="Search"><input
         type="button" style="color:#f731f7" name="goto" class="cmgm-btn sb w-033 usr_btns" onclick="redir('<?= function_goto($user_data, "lart2150") ?>');" value="lart2150"><input
         type="button" style="color:#f731f7" name="goto" class="cmgm-btn sb w-033" onclick="redir('https://upload.cmgm.us');" name="Upload" value="Upload"><input
