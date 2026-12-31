@@ -33,7 +33,7 @@ function makeRequest($asnYear, $asnRegion, $asnSequence, $asnCaseType)
   $err = curl_error($curl);
 
   if ($err) {
-    echo "cURL Error:" . $err;
+    error_log("cURL Error:" . $err);
     return null;
   } else {
     return $response;

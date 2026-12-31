@@ -1,4 +1,8 @@
 <?php
+// The shared DB configuration matches local hosts without a development port.
+if (PHP_SAPI === 'cli-server') {
+  $_SERVER['HTTP_HOST'] = $_SERVER['SERVER_NAME'];
+}
 
 error_reporting(E_ALL and -E_NOTICE and -E_DEPRECATED);
 ini_set("display_errors", "On");
@@ -56,23 +60,29 @@ $cGroups[3] = ltrim($cGroups[3], "0");
 $asn = "{$cGroups[1]}-{$cGroups[2]}-{$cGroups[3]}-{$cGroups[4]}";
 
 // Check if ASN already present in DB
-$result = fetchFromDb($conn, $cGroups[0]);
+$result = fetchFromDb($conn, $asn);
+$freshRequest = false;
 
 // echo "Last Updated:" . $result["last_updated"];
-if (is_array($result) && !isset($_GET["updateDb"])) {
-  // Get JSON from db
-  $json = $result["data"];
-
-  $lastUpdated_date = date("Y-m-d", strtotime($result["last_updated"]));
-  $lastUpdated_time = date("Y-m-d H:i:s", strtotime($result["last_updated"]));
-} else {
-  // Make fresh request to FAA
-  $freshRequest = true;
+if (empty($result['data']) || isset($_GET['updateDb'])) {
   $json = makeRequest($cGroups[1], $cGroups[2], $cGroups[3], $cGroups[4]);
-
-  // "Last updated" time is right now (since we just did the request)
-  $lastUpdated_date = date("Y-m-d");
-  $lastUpdated_time = date("Y-m-d H:i:s");
+  $response = json_decode($json ?: 'null', true);
+  $freshRequest = ($response['asn'] ?? null) === $asn && !empty($response['caseId']) && !isset($response['code']);
+}
+if ($freshRequest) {
+  $lastUpdated_date = date('Y-m-d');
+  $lastUpdated_time = date('Y-m-d H:i:s');
+} elseif (!empty($result['data'])) {
+  $json = $result['data'];
+  $lastUpdated_date = date('Y-m-d', strtotime($result['last_updated']));
+  $lastUpdated_time = date('Y-m-d H:i:s', strtotime($result['last_updated']));
+} elseif (!empty($result['csv_data'])) {
+  require __DIR__ . '/utils/archiveView.php';
+  return;
+} else {
+  http_response_code(502);
+  echo 'FAA case unavailable.';
+  return;
 }
 
 // Deserialize data from JSON
@@ -107,6 +117,9 @@ $faaResponse = FaaResponse::fromArray($data);
     <?php include "js/updateUrlAsn.js.php"; ?>
   </head>
   <body>
+  <?php if (isset($_GET['updateDb']) && !$freshRequest): ?>
+    <p>FAA refresh unavailable. Showing the cached case.</p>
+  <?php endif; ?>
   <div class="container">
     <div style="width: 100%;">
       <h1 style="text-decoration: underline; width: 60%; float: left;">Form 7460-1 for ASN <?= $asn ?></h1>
