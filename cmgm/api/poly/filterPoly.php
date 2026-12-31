@@ -317,7 +317,71 @@ if ($reach !== null) {
     }
 }
 
-// Filter 11: Location (latitude & longitude)
+// Filter 11: CM Filters
+if ($view_mode == "cm") {
+    $cmIncludes = $cm_includes === null ? [] : explode(',', $cm_includes);
+    $cmexcludes = $cm_excludes === null ? [] : explode(',', $cm_excludes);
+
+    $validTowerTypes = ['DAS', 'PICO', 'COW', 'DECOMMISSIONED', 'MICRO'];
+
+    // Includes: Chained with AND (must match all selected types)
+    $activeIncludes = array_intersect($cmIncludes, $validTowerTypes);
+    if (!empty($activeIncludes)) {
+        $quotedIncludes = array_map(function($type) { return "'$type'"; }, $activeIncludes);
+        $whereFilters .= "AND cm_tower_type IN (" . implode(", ", $quotedIncludes) . ") ";
+    }
+
+    // excludes: Must not match these types (preserving the legacy style allowing NULLs)
+    $activeexcludes = array_intersect($cmexcludes, $validTowerTypes);
+    if (!empty($activeexcludes)) {
+        $quotedExcludes = array_map(function($type) { return "'$type'"; }, $activeexcludes);
+        $whereFilters .= "AND (cm_tower_type NOT IN (" . implode(", ", $quotedExcludes) . ") OR cm_tower_type IS NULL) ";
+    }
+
+    // Location Type Definitions & Mapping
+    $locationTypesMap = [
+        'PERFECTSURRO' => ['31', '41', '1'],
+        'CMGMPINNED'   => ['40', '41', '42'],
+        'CMPINNED'     => ['30', '31', '32']
+    ];
+
+    // Location Type Includes
+    $includeLocTypes = [];
+    foreach ($locationTypesMap as $key => $types) {
+        if (in_array($key, $cmIncludes)) {
+            $includeLocTypes = array_merge($includeLocTypes, $types);
+        }
+    }
+    $includeLocTypes = array_unique($includeLocTypes);
+    if (!empty($includeLocTypes)) {
+        $escapedTypes = implode("', '", $includeLocTypes);
+        $whereFilters .= "AND location_type IN ('$escapedTypes') ";
+    }
+
+    // Location Type Excludes
+    $excludeLocTypes = [];
+    foreach ($locationTypesMap as $key => $types) {
+        if (in_array($key, $cmexcludes)) {
+            $excludeLocTypes = array_merge($excludeLocTypes, $types);
+        }
+    }
+    $excludeLocTypes = array_unique($excludeLocTypes);
+    if (!empty($excludeLocTypes)) {
+        $escapedTypes = implode("', '", $excludeLocTypes);
+        $whereFilters .= "AND location_type NOT IN ('$escapedTypes') ";
+    }
+
+    // Mapped Status Filters
+    if (in_array('MAPPED', $cmIncludes)) {
+        $whereFilters .= "AND cm_status <> 'UNMAPPED' ";
+    }
+    if (in_array('MAPPED', $cmexcludes)) {
+        $whereFilters .= "AND cm_status = 'UNMAPPED' ";
+    }
+}
+
+
+// Filter 50: Location (latitude & longitude)
 $whereFiltersLocation = $whereFiltersPolyLocation = $whereFiltersCmLocation = '';
 $estimatedRows = $targetRows = $densityShrink = null;
 
@@ -353,19 +417,19 @@ if ($boundsNELat !== null && $boundsNELon !== null && $boundsSWLat !== null && $
         $minTrigger = ($view_mode === 'cells') ? 0.25 : 0.35;
 
         if ($limit <= 50000 && $maxDiff > $minTrigger) {
-            if ($view_mode !== 'cells') {
+        if ($view_mode !== 'cells') {
                 $baseCap = match (true) {
-                    $limit > 7499 => 5.0,
-                    $limit > 2999 => 3.0,
-                    $limit > 450  => 1.75,
-                    default       => 0.75,
+                    $limit > 7499 => 6.75, 
+                    $limit > 2999 => 4.0,
+                    $limit > 450  => 2.25,
+                    default       => 1.0,
                 };
             } else {
                 $baseCap = match (true) {
-                    $limit > 7499 => 3.50,
-                    $limit > 2999 => 2.00,
-                    $limit > 450  => 1.25,
-                    default       => 0.50,
+                    $limit > 7499 => 4.75, 
+                    $limit > 2999 => 2.75, 
+                    $limit > 450  => 1.75,
+                    default       => 0.70,
                 };
             }
         }
@@ -397,12 +461,21 @@ if ($boundsNELat !== null && $boundsNELon !== null && $boundsSWLat !== null && $
 
                 $targetRows = $limit * $baseMult;
                 if ($plmn !== null) $targetRows *= $plmnMult;
-                if ($rat !== null) $targetRows *= 1.25;
-                if ($plmn !== null) $targetRows *= $plmnMult;
-                if ($rat !== null) $targetRows *= 1.25;
+                if ($rat !== null) $targetRows *= 1.50;
+                if ($score !== null) $targetRows *= 1.50;
+                if ($reach !== null) $targetRows *= 1.50;
+                if ($enb_allow_list !== null) $targetRows *= 2.50;
+                if ($enb_block_list !== null) $targetRows *= 1.50;
+                if ($tacs_allow_list !== null) $targetRows *= 3.00;
+                if ($tacs_block_list !== null) $targetRows *= 1.50;
+                if ($cells_allow_list !== null) $targetRows *= 2.00;
+                if ($cells_block_list !== null) $targetRows *= 1.50;
+                if ($oldest_date !== null) $targetRows *= 1.75;
+                if ($cells_quantity !== null) $targetRows *= 2.00;
+                if ($newest_date !== null) $targetRows *= 1.75;
 
                 $minCap = 0.05;
-                $maxCap = $baseCap * 3.0;
+                $maxCap = $baseCap * 5.0;
                 $maxHalfLat = min($maxCap, $latDiff * 0.5);
                 $maxHalfLon = min($maxCap / $cosLat, $lonDiff * 0.5);
 
@@ -474,69 +547,6 @@ if ($boundsNELat !== null && $boundsNELon !== null && $boundsSWLat !== null && $
         COS(RADIANS($latitude)) * COS(RADIANS(latitude)) *
         POWER(SIN(RADIANS(longitude - $longitude) / 2), 2)
     )))";
-}
-
-// Filter 12: CM Filters
-if ($view_mode == "cm") {
-    $cmIncludes = $cm_includes === null ? [] : explode(',', $cm_includes);
-    $cmexcludes = $cm_excludes === null ? [] : explode(',', $cm_excludes);
-
-    $validTowerTypes = ['DAS', 'PICO', 'COW', 'DECOMMISSIONED', 'MICRO'];
-
-    // Includes: Chained with AND (must match all selected types)
-    $activeIncludes = array_intersect($cmIncludes, $validTowerTypes);
-    if (!empty($activeIncludes)) {
-        $quotedIncludes = array_map(function($type) { return "'$type'"; }, $activeIncludes);
-        $whereFilters .= "AND cm_tower_type IN (" . implode(", ", $quotedIncludes) . ") ";
-    }
-
-    // excludes: Must not match these types (preserving the legacy style allowing NULLs)
-    $activeexcludes = array_intersect($cmexcludes, $validTowerTypes);
-    if (!empty($activeexcludes)) {
-        $quotedExcludes = array_map(function($type) { return "'$type'"; }, $activeexcludes);
-        $whereFilters .= "AND (cm_tower_type NOT IN (" . implode(", ", $quotedExcludes) . ") OR cm_tower_type IS NULL) ";
-    }
-
-    // Location Type Definitions & Mapping
-    $locationTypesMap = [
-        'PERFECTSURRO' => ['31', '41', '1'],
-        'CMGMPINNED'   => ['40', '41', '42'],
-        'CMPINNED'     => ['30', '31', '32']
-    ];
-
-    // Location Type Includes
-    $includeLocTypes = [];
-    foreach ($locationTypesMap as $key => $types) {
-        if (in_array($key, $cmIncludes)) {
-            $includeLocTypes = array_merge($includeLocTypes, $types);
-        }
-    }
-    $includeLocTypes = array_unique($includeLocTypes);
-    if (!empty($includeLocTypes)) {
-        $escapedTypes = implode("', '", $includeLocTypes);
-        $whereFilters .= "AND location_type IN ('$escapedTypes') ";
-    }
-
-    // Location Type Excludes
-    $excludeLocTypes = [];
-    foreach ($locationTypesMap as $key => $types) {
-        if (in_array($key, $cmexcludes)) {
-            $excludeLocTypes = array_merge($excludeLocTypes, $types);
-        }
-    }
-    $excludeLocTypes = array_unique($excludeLocTypes);
-    if (!empty($excludeLocTypes)) {
-        $escapedTypes = implode("', '", $excludeLocTypes);
-        $whereFilters .= "AND location_type NOT IN ('$escapedTypes') ";
-    }
-
-    // Mapped Status Filters
-    if (in_array('MAPPED', $cmIncludes)) {
-        $whereFilters .= "AND cm_status <> 'UNMAPPED' ";
-    }
-    if (in_array('MAPPED', $cmexcludes)) {
-        $whereFilters .= "AND cm_status = 'UNMAPPED' ";
-    }
 }
 
 // Filter 97: Set limit variables
