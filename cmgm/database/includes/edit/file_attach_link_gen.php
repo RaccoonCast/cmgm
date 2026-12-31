@@ -30,7 +30,7 @@ if (!empty($$value)) {
 }
 
 if (empty($sv_a) && empty($sv_b) && empty($sv_c) && empty($sv_d) && empty($sv_e) && empty($sv_f)) $sv_a_label = '<a class="pad-small-link error" target="_blank" href="https://www.google.com/maps?layer=c&cbll=' . @$latitude. ',' . @$longitude . '">A</a>';
-if (empty($aerial_a) && empty($aerial_b) && empty($aerial_c)) $aerial_a_label = '<a class="pad-small-link error" target="_blank" href="https://www.bing.com/maps?dir=0&lvl=22&style=b&cp=' . @$latitude. '~' . @$longitude . '">A</a>';
+if (empty($aerial_a) && empty($aerial_b) && empty($aerial_c)) $aerial_a_label = '<a class="pad-small-link error" target="_blank" href="https://maps.apple.com/search?map=satellite&center=' . @$latitude. ',' . @$longitude . '&span=0.000900%2C0.000900">A</a>';
 
 if(!$isMobile) {
   $photo_link_linklabel_a = @$photo_a_label.@$photo_b_label.@$photo_c_label;

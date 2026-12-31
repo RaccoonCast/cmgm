@@ -72,7 +72,8 @@ $existingPolySrc = $existingPolySrc ?? null;
         iframe.addEventListener('load', () => {
             const btn = iframe.contentDocument?.querySelector('#openPolyButton');
             if (!btn) return;
-            btn.onclick = () => {
+            btn.onclick = (e) => {
+                e.preventDefault();
                 window.open(buildUrl('/poly/', {
                     plmn_1: plmn,
                     rat_1: 'LTE',
@@ -82,7 +83,7 @@ $existingPolySrc = $existingPolySrc ?? null;
                     cachebuster: Date.now()
                 }), '_blank');
             };
-        }, { once: true });
+        });
 
         iframe.src = finalUrl;
     }

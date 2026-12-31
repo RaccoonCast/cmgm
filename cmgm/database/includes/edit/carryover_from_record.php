@@ -77,4 +77,32 @@ function findOpenNeighborSpot(mysqli $conn, int $fromId, float $lat, float $lon,
 
     return $candidates[0];
 }
+
+$carryoverFields = ['address', 'city', 'county', 'state', 'zip', 'concealed', 'cellsite_type', 'alt_carriers_here', 'carriers_ruled_out', 'sv_a', 'sv_a_date', 'aerial_a', 'aerial_b', 'aerial_c'];
+$columns = implode(', ', $carryoverFields);
+$fromId = (int) $_GET['from'];
+$srcStmt = $conn->prepare("
+    SELECT latitude, longitude, cm_pin_distance, cm_pin_inverted, $columns
+    FROM db
+    WHERE id = ?
+    LIMIT 1
+");
+$srcStmt->bind_param('i', $fromId);
+$srcStmt->execute();
+if ($src = $srcStmt->get_result()->fetch_assoc()) {
+    $mult = (float) rtrim($src['cm_pin_distance'] ?: '1.0x', 'xX');
+    $step = 0.000095 * ($mult > 0 ? $mult : 1.0);
+    [$latitude, $longitude] = findOpenNeighborSpot(
+        $conn,
+        $fromId,
+        (float) $src['latitude'],
+        (float) $src['longitude'],
+        $step,
+        ($src['cm_pin_inverted'] ?? '') === 'true'
+    );
+    foreach ($carryoverFields as $field) {
+        $$field = $src[$field] ?? '';
+    }
+}
+$srcStmt->close();
 ?>
