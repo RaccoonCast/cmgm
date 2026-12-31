@@ -1279,6 +1279,27 @@ require_once __DIR__ . '/../includes/functions/mapControlIcons.php';
                 return [];
             }
         }
+        function formatCellsLine(cells, maxLineLength = 120) {
+        
+        const tokens = String(cells).trim().split(/\s+/).filter(Boolean);
+        if (!tokens.length) return '';
+
+        const lines = [];
+        let currentLine = 'Cells: ' + tokens[0];
+
+        for (let i = 1; i < tokens.length; i++) {
+            const candidate = `${currentLine} ${tokens[i]}`;
+            if (candidate.length > maxLineLength) {
+                lines.push(currentLine);
+                    currentLine = tokens[i];
+                } else {
+                    currentLine = candidate;
+                }
+            }
+
+            lines.push(currentLine);
+            return '<br>' + lines.join('<br>');
+        }
 
         function addOrUpdatePin(tower, excludedplmns, plmnNames) {
             const markerId = `${tower.plmn}-${tower.rat}-${tower.enb}`;
@@ -1319,7 +1340,9 @@ require_once __DIR__ . '/../includes/functions/mapControlIcons.php';
             const towerTypeSuffix = towerTypeMap[tower.cm_tower_type] ?? '';
 
             const label = `${excludedplmns.includes(String(tower.plmn)) ? '' : `${plmnNames[tower.plmn] ?? tower.plmn}<br>`}${tower.rat === 'NR' ? 'gNB' : 'eNB'} ${tower.enb}${tower.location_type % 10 === 1 ? '★' : ''}${towerTypeSuffix}`;
-            const cellsLine = !hide_cells.checked && (tower.cells || tower.cells === 0) ? '<br>Cells: ' + tower.cells : '';
+            const cellsLine = !hide_cells.checked && (tower.cells || tower.cells === 0)
+                ? formatCellsLine(tower.cells)
+                : '';
 
             marker.customLabelHtml = (tower.cm_status === 'unmapped' || tower.cm_status === 'unmappedCauseDeleted')
                 ? `<span class="extra-italic">${label}${cellsLine}</span>`
@@ -2010,7 +2033,7 @@ require_once __DIR__ . '/../includes/functions/mapControlIcons.php';
             showContextMenu(e, [
                 { label: 'AntennaSearch', action: open(`https://www.antennasearch.com/map?q=${encodeURIComponent(coords)}`) },
                 { label: 'Copy Location', action: () => silentCopy(coords) },
-                { label: 'CMGM Edit', action: open(`https://cmgm.us/database/Edit.php?q=${coords}&locsearch`) },
+                { label: 'CMGM Edit', action: open(`https://cmgm.us/database/Edit.php?q=${coords}`) },
                 { isDivider: true },
                 { label: 'View on Street View', action: open(`https://www.google.com/maps?layer=c&cbll=${coords}`) },
                 { label: 'View on Look Around', action: open(`https://lookmap.skzk.dev/#c=20/${latitude}/${longitude}&p=${latitude}/${longitude}&a=360/34.00`) },
